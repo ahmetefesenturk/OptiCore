@@ -192,13 +192,34 @@ public static class PingTester
     {
         ["1.1.1.1"] = "https://cloudflare-dns.com/dns-query",
         ["1.0.0.1"] = "https://cloudflare-dns.com/dns-query",
+        ["2606:4700:4700::1111"] = "https://cloudflare-dns.com/dns-query",
+        ["2606:4700:4700::1001"] = "https://cloudflare-dns.com/dns-query",
         ["8.8.8.8"] = "https://dns.google/dns-query",
         ["8.8.4.4"] = "https://dns.google/dns-query",
+        ["2001:4860:4860::8888"] = "https://dns.google/dns-query",
+        ["2001:4860:4860::8844"] = "https://dns.google/dns-query",
         ["9.9.9.9"] = "https://dns.quad9.net/dns-query",
         ["149.112.112.112"] = "https://dns.quad9.net/dns-query",
+        ["2620:fe::fe"] = "https://dns.quad9.net/dns-query",
+        ["2620:fe::9"] = "https://dns.quad9.net/dns-query",
         ["94.140.14.14"] = "https://dns.adguard-dns.com/dns-query",
-        ["94.140.15.15"] = "https://dns.adguard-dns.com/dns-query"
+        ["94.140.15.15"] = "https://dns.adguard-dns.com/dns-query",
+        ["2a10:50c0::ad1:ff"] = "https://dns.adguard-dns.com/dns-query",
+        ["2a10:50c0::ad2:ff"] = "https://dns.adguard-dns.com/dns-query"
     };
+
+    private static readonly Dictionary<string, (string Primary, string Secondary)> Ipv6DnsPairs = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["1.1.1.1"] = ("2606:4700:4700::1111", "2606:4700:4700::1001"),
+        ["8.8.8.8"] = ("2001:4860:4860::8888", "2001:4860:4860::8844"),
+        ["9.9.9.9"] = ("2620:fe::fe", "2620:fe::9"),
+        ["94.140.14.14"] = ("2a10:50c0::ad1:ff", "2a10:50c0::ad2:ff")
+    };
+
+    internal static (string Primary, string Secondary)? GetIpv6Pair(string ipv4Primary)
+        => !string.IsNullOrWhiteSpace(ipv4Primary) && Ipv6DnsPairs.TryGetValue(ipv4Primary.Trim(), out var pair)
+            ? pair
+            : null;
 
     public static void ApplyDnsServers(string primary, string secondary, bool enableDoh = true)
     {
@@ -214,25 +235,47 @@ public static class PingTester
         if (res.ExitCode != 0)
             throw new InvalidOperationException($"DNS ayarlanamadı: {res.StdErr}");
 
+        var configuredDohIps = new List<string>();
         if (enableDoh)
         {
-            var configuredDohIps = new List<string>();
             if (ConfigureDohBestEffort(primary))
                 configuredDohIps.Add(primary);
             if (!string.IsNullOrWhiteSpace(secondary) && ConfigureDohBestEffort(secondary))
                 configuredDohIps.Add(secondary);
-            if (configuredDohIps.Count > 0)
+        }
+
+        // Keep IPv6 DNS synchronized with the selected provider so Windows 11 doesn't leak/fall back to ISP/router IPv6 DNS.
+        if (Ipv6DnsPairs.TryGetValue(primary, out var v6Pair))
+        {
+            var curV6 = ProcessRunner.RunPowerShellSync(
+                $"(Get-DnsClientServerAddress -InterfaceAlias '{escapedName}' -AddressFamily IPv6 -ErrorAction SilentlyContinue).ServerAddresses -join ','",
+                5000).StdOut.Trim();
+            BackupStore.EnsureCustomBackup($"DNS6::{adapter.Name}", curV6, "dns-custom", $"Önceki IPv6 DNS ({adapter.Name})");
+
+            ProcessRunner.RunPowerShellSync(
+                $"Set-DnsClientServerAddress -InterfaceAlias '{escapedName}' -ServerAddresses ('{v6Pair.Primary}','{v6Pair.Secondary}') -ErrorAction SilentlyContinue",
+                6000);
+
+            if (enableDoh)
             {
-                BackupStore.EnsureCustomBackup(
-                    $"DOH::{adapter.Name}",
-                    string.Join(",", configuredDohIps),
-                    "dns-custom",
-                    $"DoH Şifreleme ({adapter.Name})");
+                if (ConfigureDohBestEffort(v6Pair.Primary))
+                    configuredDohIps.Add(v6Pair.Primary);
+                if (ConfigureDohBestEffort(v6Pair.Secondary))
+                    configuredDohIps.Add(v6Pair.Secondary);
             }
         }
 
+        if (configuredDohIps.Count > 0)
+        {
+            BackupStore.EnsureCustomBackup(
+                $"DOH::{adapter.Name}",
+                string.Join(",", configuredDohIps),
+                "dns-custom",
+                $"DoH Şifreleme ({adapter.Name})");
+        }
+
         ProcessRunner.RunSync("ipconfig", "/flushdns", 10000);
-        AppLogger.Info($"DNS değiştirildi ({adapter.Name}): {primary}, {secondary} (DoH={enableDoh})");
+        AppLogger.Info($"DNS değiştirildi ({adapter.Name}): IPv4=({primary}, {secondary}), DoH={enableDoh}");
     }
 
     private static bool ConfigureDohBestEffort(string ip)
@@ -241,12 +284,19 @@ public static class PingTester
             return false;
         try
         {
-            var res = ProcessRunner.RunSync("netsh", $"dns add encryption server={ip} dohtemplate={template} autoupgrade=yes udpfallback=no", 6000);
-            return res.ExitCode == 0;
+            var escapedIp = ip.Replace("'", "''");
+            var escapedTemplate = template.Replace("'", "''");
+            var ps = $"if (Get-DnsClientDohServerAddress -ServerAddress '{escapedIp}' -ErrorAction SilentlyContinue) " +
+                     $"{{ Set-DnsClientDohServerAddress -ServerAddress '{escapedIp}' -AutoUpgrade $true -AllowFallbackToUdp $false -ErrorAction Stop }} " +
+                     $"else {{ Add-DnsClientDohServerAddress -ServerAddress '{escapedIp}' -DohTemplate '{escapedTemplate}' -AutoUpgrade $true -AllowFallbackToUdp $false -ErrorAction Stop }}";
+            var res = ProcessRunner.RunPowerShellSync(ps, 8000);
+            if (res.ExitCode == 0) return true;
+
+            var netshRes = ProcessRunner.RunSync("netsh", $"dns add encryption server={ip} dohtemplate={template} autoupgrade=yes udpfallback=no", 6000);
+            return netshRes.ExitCode == 0;
         }
         catch
         {
-            // Older builds or restricted environments may skip netsh DoH gracefully.
             return false;
         }
     }
@@ -256,11 +306,15 @@ public static class PingTester
         if (string.IsNullOrWhiteSpace(ip)) return;
         try
         {
-            ProcessRunner.RunSync("netsh", $"dns delete encryption server={ip}", 6000);
+            var escapedIp = ip.Replace("'", "''");
+            // Built-in Windows 11 DoH providers reject removal, so reset AutoUpgrade to false if removal fails.
+            var ps = $"try {{ Remove-DnsClientDohServerAddress -ServerAddress '{escapedIp}' -Confirm:$false -ErrorAction Stop }} " +
+                     $"catch {{ Set-DnsClientDohServerAddress -ServerAddress '{escapedIp}' -AutoUpgrade $false -ErrorAction SilentlyContinue }}";
+            ProcessRunner.RunPowerShellSync(ps, 6000);
         }
         catch
         {
-            // Non-fatal if rule didn't exist or OS doesn't support netsh DoH.
+            // Non-fatal on older builds.
         }
     }
 
@@ -299,6 +353,14 @@ public static class PingTester
             var quoted = string.Join(",", orig.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(s => $"'{s.Trim()}'"));
             ProcessRunner.RunPowerShellSync($"Set-DnsClientServerAddress -InterfaceAlias '{escapedName}' -ServerAddresses ({quoted})");
         }
+
+        var origV6 = BackupStore.PopCustomBackup($"DNS6::{adapter.Name}");
+        if (!string.IsNullOrWhiteSpace(origV6))
+        {
+            var quotedV6 = string.Join(",", origV6.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(s => $"'{s.Trim()}'"));
+            ProcessRunner.RunPowerShellSync($"Set-DnsClientServerAddress -InterfaceAlias '{escapedName}' -ServerAddresses ({quotedV6}) -ErrorAction SilentlyContinue");
+        }
+
         ProcessRunner.RunSync("ipconfig", "/flushdns", 10000);
     }
 

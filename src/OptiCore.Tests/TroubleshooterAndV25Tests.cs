@@ -139,6 +139,20 @@ public sealed class TroubleshooterAndV25Tests
     }
 
     [Fact]
+    public void PingTester_ReturnsExpectedIpv6PairsForKnownDnsProviders()
+    {
+        var cf = PingTester.GetIpv6Pair("1.1.1.1");
+        Assert.NotNull(cf);
+        Assert.Equal("2606:4700:4700::1111", cf.Value.Primary);
+        Assert.Equal("2606:4700:4700::1001", cf.Value.Secondary);
+
+        Assert.NotNull(PingTester.GetIpv6Pair("8.8.8.8"));
+        Assert.NotNull(PingTester.GetIpv6Pair("9.9.9.9"));
+        Assert.NotNull(PingTester.GetIpv6Pair("94.140.14.14"));
+        Assert.Null(PingTester.GetIpv6Pair("192.168.1.1"));
+    }
+
+    [Fact]
     public void ProcessRunner_PowerShellSuppressesClixmlProgressOutput()
     {
         var res = ProcessRunner.RunPowerShellSync("Write-Progress -Activity 'Test' -Status 'Running' -PercentComplete 50; Write-Output 'OK'", 15000);

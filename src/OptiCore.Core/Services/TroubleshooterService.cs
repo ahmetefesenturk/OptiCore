@@ -171,6 +171,11 @@ public static class TroubleshooterService
                 ? defaultDesc
                 : TruncateSingleLine(latest.Message, 140);
 
+            if (msg.Contains("0x80073d02", StringComparison.OrdinalIgnoreCase))
+                msg += CoreLocalization.Pick(" — Uygulama açıkken Store güncellemesi ertelendi (zararsız)", " — Store update deferred while app was open (harmless)");
+            else if (key.Source.Contains("BTHUSB", StringComparison.OrdinalIgnoreCase))
+                msg += CoreLocalization.Pick(" — Bluetooth USB uyku/uyanma uyarısı (genellikle zararsız)", " — Bluetooth USB sleep/wake warning (usually benign)");
+
             issues.Add(new DetectedSystemIssue(
                 subsystem,
                 key.Source,
