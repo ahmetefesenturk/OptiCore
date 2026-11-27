@@ -91,7 +91,16 @@ public partial class NetworkView : UserControl
         var rssiPart = w.RssiDbm.HasValue ? $" ({w.RssiDbm} dBm)" : "";
         var dfsTag = w.IsDfsChannel ? " [DFS]" : "";
         var scanTag = w.AutoConfigEnabled ? "Tarama: Açık" : "Tarama: Duraklatıldı";
-        var rscTag = w.RscEnabled.HasValue ? (w.RscEnabled.Value ? "RSC: Açık (Uyarı)" : "RSC: Kapalı") : "RSC: -";
+        bool isWifi6OrNewer = w.WifiGeneration.Contains("Wi-Fi 6", StringComparison.OrdinalIgnoreCase)
+            || w.WifiGeneration.Contains("Wi-Fi 7", StringComparison.OrdinalIgnoreCase);
+        var rscTag = w.RscEnabled switch
+        {
+            true when isWifi6OrNewer => "RSC: Açık (Wi-Fi 6 Önerilen)",
+            true => "RSC: Açık",
+            false when isWifi6OrNewer => "RSC: Kapalı (Uyarı)",
+            false => "RSC: Kapalı",
+            null => "RSC: -"
+        };
         WifiSummaryText.Text =
             $"{w.Ssid}  •  {w.WifiGeneration} ({w.Band})  •  Kanal {w.Channel}{dfsTag}  •  Sinyal: %{w.SignalPercent}{rssiPart}  •  Rx/Tx: {w.RxRateMbps:F0}/{w.TxRateMbps:F0} Mbps  •  {rscTag}  •  {scanTag}";
 

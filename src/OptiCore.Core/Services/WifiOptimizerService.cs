@@ -92,15 +92,18 @@ public static class WifiOptimizerService
             if (!info.Connected) return info;
 
             var rscEnabled = QueryRscEnabled(info.InterfaceName);
-            if (rscEnabled == true)
+            bool isWifi6OrNewer = info.WifiGeneration.Contains("Wi-Fi 6", StringComparison.OrdinalIgnoreCase)
+                || info.WifiGeneration.Contains("Wi-Fi 7", StringComparison.OrdinalIgnoreCase);
+            var updatedWarnings = new List<string>(info.Warnings);
+            if (rscEnabled == false && isWifi6OrNewer)
             {
-                var updatedWarnings = new List<string>(info.Warnings)
-                {
-                    "Wi-Fi RSC (paket birleştirme) açık — oyunlarda ani ping sıçramasına yol açabilir; 'Wi-Fi & Ping'i Akıllı Optimize Et' ile kapatmanız önerilir."
-                };
-                return info with { Warnings = updatedWarnings, RscEnabled = true };
+                updatedWarnings.Add("Wi-Fi 6/7 kartında RSC kapalı — indirme hızını düşürebilir ve Download Bufferbloat'ı artırabilir; açık bırakılması önerilir.");
             }
-            return info with { RscEnabled = rscEnabled };
+            else if (rscEnabled == true && !isWifi6OrNewer)
+            {
+                updatedWarnings.Add("Eski nesil Wi-Fi kartında RSC açık; anlık takılma yaşıyorsanız Gelişmiş ağ ayarlarından kapatmayı deneyebilirsiniz.");
+            }
+            return info with { Warnings = updatedWarnings, RscEnabled = rscEnabled };
         }
         catch
         {

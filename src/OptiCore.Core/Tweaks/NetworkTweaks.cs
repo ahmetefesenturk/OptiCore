@@ -44,6 +44,8 @@ internal static class NetworkTweaks
                 }),
 
             BuildNetshTcpTweak(),
+            BuildTcpBbr2Tweak(),
+            BuildTcpBufferbloatRxTweak(),
             BuildAdapterPowerManagementTweak(),
             BuildRscOffTweak(),
             BuildInterruptModerationTweak(),
@@ -186,8 +188,8 @@ internal static class NetworkTweaks
                     {
                         var auto = obj["AutoTuningLevelLocal"]?.ToString() ?? "";
                         var cc = obj["CongestionProvider"]?.ToString() ?? "";
-                        bool autoOk = auto == "3" || auto.Equals("Normal", StringComparison.OrdinalIgnoreCase);
-                        bool ccOk = cc == "4" || cc.Contains("CUBIC", StringComparison.OrdinalIgnoreCase);
+                        bool autoOk = auto == "3" || auto == "2" || auto.Equals("Normal", StringComparison.OrdinalIgnoreCase) || auto.Equals("Restricted", StringComparison.OrdinalIgnoreCase);
+                        bool ccOk = cc == "4" || cc == "5" || cc.Contains("CUBIC", StringComparison.OrdinalIgnoreCase) || cc.Contains("BBR2", StringComparison.OrdinalIgnoreCase);
                         return (autoOk && ccOk) ? TweakState.Applied : TweakState.NotApplied;
                     }
                     return TweakState.Unknown;
@@ -200,13 +202,15 @@ internal static class NetworkTweaks
             apply: () =>
             {
                 BackupStore.EnsureCustomBackup("net-tcp-global", "applied", "net-tcp-global", "TCP Modern Ayarları");
-                TryNetsh("int tcp set global autotuninglevel=normal");
+                if (!BackupStore.HasBackupForTweak("net-tcp-bufferbloat-rx"))
+                    TryNetsh("int tcp set global autotuninglevel=normal");
                 TryNetsh("int tcp set global rss=enabled");
                 TryNetsh("int tcp set global ecncapability=disabled");
                 TryNetsh("int tcp set global nonsackrttresiliency=disabled");
                 TryNetsh("int tcp set global timestamps=allowed");
                 TryNetsh("int tcp set global initialRto=1000");
-                TryNetsh("int tcp set supplemental internet congestionprovider=cubic");
+                if (!BackupStore.HasBackupForTweak("net-tcp-bbr2"))
+                    TryNetsh("int tcp set supplemental internet congestionprovider=cubic");
             },
             revert: () =>
             {
@@ -231,6 +235,97 @@ internal static class NetworkTweaks
                 AppLogger.Warn($"netsh hatası ({args}): {ex.Message}");
             }
         }
+    }
+
+    private static CommandTweak BuildTcpBbr2Tweak()
+    {
+        return new CommandTweak(
+            "net-tcp-bbr2",
+            "Windows 11 BBR2 Tıkanıklık Kontrolü (Upload Bufferbloat Kırıcı)",
+            "Kayıp tabanlı CUBIC yerine gecikme odaklı modern BBR2 algoritmasını, 100ms MinRTO ve RACK/TLP'yi etkinleştirerek yük altındaki ping sıçramasını (özellikle Upload Bufferbloat) düşürür.",
+            TweakCategory.Network,
+            TweakRisk.Orta,
+            false,
+            applicable: _ => OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621),
+            warningNote: "Yalnızca Internet şablonuna uygulanır (yerel loopback trafiğine dokunmaz). Eski bir VPN veya uygulamada sorun hissederseniz tek tıkla CUBIC'e döner.",
+            getState: () =>
+            {
+                try
+                {
+                    var res = ProcessRunner.RunSync("netsh", "int tcp show supplemental", 5000);
+                    if (res.ExitCode != 0) return TweakState.Unknown;
+                    return Regex.IsMatch(res.StdOut, @"Congestion Control Provider\s*:\s*bbr2", RegexOptions.IgnoreCase)
+                        ? TweakState.Applied
+                        : TweakState.NotApplied;
+                }
+                catch
+                {
+                    return TweakState.Unknown;
+                }
+            },
+            apply: () =>
+            {
+                BackupStore.EnsureCustomBackup("net-tcp-bbr2", "cubic", "net-tcp-bbr2", "TCP CongestionProvider");
+                var r = ProcessRunner.RunSync("netsh", "int tcp set supplemental internet congestionprovider=bbr2", 8000);
+                if (r.ExitCode != 0)
+                {
+                    BackupStore.PopCustomBackup("net-tcp-bbr2");
+                    throw new InvalidOperationException("Bu Windows sürümü BBR2 tıkanıklık kontrolünü desteklemiyor.");
+                }
+                ProcessRunner.RunSync("netsh", "int tcp set supplemental internet minrto=100 rack=enabled taillossprobe=enabled", 8000);
+            },
+            revert: () =>
+            {
+                var orig = BackupStore.PopCustomBackup("net-tcp-bbr2") ?? "cubic";
+                ProcessRunner.RunSync("netsh", $"int tcp set supplemental internet congestionprovider={orig}", 8000);
+                ProcessRunner.RunSync("netsh", "int tcp set supplemental internet minrto=300", 8000);
+            });
+    }
+
+    private static CommandTweak BuildTcpBufferbloatRxTweak()
+    {
+        return new CommandTweak(
+            "net-tcp-bufferbloat-rx",
+            "TCP Alım Penceresini Sınırla (Download Bufferbloat Azaltıcı)",
+            "Windows TCP alım penceresini 'restricted' moduna alarak indirme sırasında modem/ISS tamponunun taşmasını (Download Active ms) PC tarafından sınırlar.",
+            TweakCategory.Network,
+            TweakRisk.Orta,
+            false,
+            warningNote: "İndirme sırasındaki ping artışını (Download Bufferbloat) azaltmaya yardımcı olur; çok uzak sunucularda tekil indirme hızı %5–10 sınırlanabilir. Tam A/A+ için modemde IntelliQoS / SQM önerilir.",
+            getState: () =>
+            {
+                try
+                {
+                    var scope = new ManagementScope(@"\\.\root\StandardCimv2");
+                    scope.Connect();
+                    using var searcher = new ManagementObjectSearcher(scope,
+                        new ObjectQuery("SELECT AutoTuningLevelLocal FROM MSFT_NetTCPSetting WHERE SettingName='Internet'"));
+                    foreach (ManagementObject obj in searcher.Get())
+                    {
+                        var auto = obj["AutoTuningLevelLocal"]?.ToString() ?? "";
+                        return (auto == "2" || auto.Equals("Restricted", StringComparison.OrdinalIgnoreCase))
+                            ? TweakState.Applied
+                            : TweakState.NotApplied;
+                    }
+                    return TweakState.Unknown;
+                }
+                catch
+                {
+                    return TweakState.Unknown;
+                }
+            },
+            apply: () =>
+            {
+                BackupStore.EnsureCustomBackup("net-tcp-bufferbloat-rx", "normal", "net-tcp-bufferbloat-rx", "TCP AutoTuningLevel");
+                var r = ProcessRunner.RunSync("netsh", "int tcp set global autotuninglevel=restricted", 8000);
+                if (r.ExitCode != 0)
+                    throw new InvalidOperationException($"TCP AutoTuning ayarlanamadı: {r.StdOut.Trim()} {r.StdErr.Trim()}");
+            },
+            revert: () =>
+            {
+                var orig = BackupStore.PopCustomBackup("net-tcp-bufferbloat-rx") ?? "normal";
+                ProcessRunner.RunSync("netsh", $"int tcp set global autotuninglevel={orig}", 8000);
+            });
     }
 
     private static CommandTweak BuildAdapterPowerManagementTweak()
