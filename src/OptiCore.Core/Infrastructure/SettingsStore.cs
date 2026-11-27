@@ -59,12 +59,20 @@ public static class SettingsStore
             try
             {
                 var json = JsonSerializer.Serialize(settings, JsonOpts);
-                File.WriteAllText(AppPaths.SettingsFile, json);
+                AtomicFile.WriteAllText(AppPaths.SettingsFile, json);
             }
             catch (Exception ex)
             {
                 AppLogger.Warn($"Ayarlar kaydedilemedi: {ex.Message}");
             }
+        }
+    }
+
+    internal static void ResetCache()
+    {
+        lock (SyncLock)
+        {
+            _cached = null;
         }
     }
 

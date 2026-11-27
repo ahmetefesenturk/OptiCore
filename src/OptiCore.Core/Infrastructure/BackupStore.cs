@@ -78,7 +78,7 @@ public static class BackupStore
     private static void SaveUnsafe(BackupDatabase db)
     {
         var json = JsonSerializer.Serialize(db, JsonOpts);
-        File.WriteAllText(AppPaths.BackupFile, json);
+        AtomicFile.WriteAllText(AppPaths.BackupFile, json);
     }
 
     public static string MakeRegKeyId(RegistryHive hive, string subKey, string valueName)

@@ -87,6 +87,8 @@ public static class ServiceHelper
         "wuauserv", "NVDisplay.ContainerLocalSystem"
     };
 
+    internal static bool IsProtectedService(string serviceName) => ProtectedServices.Contains(serviceName);
+
     public static bool ServiceExists(string serviceName)
     {
         using var baseKey = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
@@ -278,6 +280,7 @@ public sealed class ServiceTweak : ITweak
     public TweakRisk Risk { get; }
     public bool RequiresReboot { get; }
     public string? WarningNote { get; }
+    internal string ServiceName => _serviceName;
 
     public ServiceTweak(
         string id,

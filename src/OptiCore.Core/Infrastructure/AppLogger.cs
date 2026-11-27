@@ -6,6 +6,9 @@ namespace OptiCore.Core.Infrastructure;
 
 public static class AppLogger
 {
+    public const long DefaultMaxLogBytes = 2L * 1024 * 1024;
+    internal static long MaxLogBytes { get; set; } = DefaultMaxLogBytes;
+
     private static readonly object SyncLock = new();
     public static event Action<string>? LogWritten;
 
@@ -24,7 +27,10 @@ public static class AppLogger
         {
             try
             {
-                File.AppendAllText(AppPaths.LogFile, line + Environment.NewLine, Encoding.UTF8);
+                var logPath = AppPaths.LogFile;
+                var prevLogPath = AppPaths.PreviousLogFile;
+                RotateIfNeededUnsafe(logPath, prevLogPath);
+                File.AppendAllText(logPath, line + Environment.NewLine, Encoding.UTF8);
             }
             catch
             {
@@ -32,5 +38,19 @@ public static class AppLogger
             }
         }
         LogWritten?.Invoke(line);
+    }
+
+    private static void RotateIfNeededUnsafe(string logPath, string prevLogPath)
+    {
+        try
+        {
+            var fi = new FileInfo(logPath);
+            if (fi.Exists && fi.Length >= MaxLogBytes)
+                File.Move(logPath, prevLogPath, overwrite: true);
+        }
+        catch
+        {
+            // Ignore rotation failure so logging continues best-effort.
+        }
     }
 }

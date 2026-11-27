@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Management;
@@ -85,7 +86,20 @@ public static class SystemHealthService
                 return b;
         }
         catch { }
-        return null;
+
+        // Fallback for non-elevated runs where Get-MMAgent fails with Access Denied.
+        try
+        {
+            var procs = Process.GetProcessesByName("Memory Compression");
+            var hasProcess = procs.Length > 0;
+            foreach (var p in procs)
+                p.Dispose();
+            return hasProcess;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private static (long AllocatedMb, long UsedMb) ReadPageFile()

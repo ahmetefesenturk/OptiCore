@@ -3,5 +3,6 @@
     <Project Path="src/OptiCore.App/OptiCore.App.csproj" />
     <Project Path="src/OptiCore.Core/OptiCore.Core.csproj" />
     <Project Path="src/OptiCore.SelfTest/OptiCore.SelfTest.csproj" />
+    <Project Path="src/OptiCore.Tests/OptiCore.Tests.csproj" />
   </Folder>
 </Solution>
