@@ -14,7 +14,7 @@ public sealed class TweakCatalogTests
     {
         var all = TweakCatalog.All;
 
-        Assert.Equal(63, all.Count);
+        Assert.Equal(64, all.Count);
 
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var tweak in all)
@@ -89,6 +89,13 @@ public sealed class TweakCatalogTests
 
         var rxBloatTweak = Assert.Single(TweakCatalog.All, t => t.Id == "net-tcp-bufferbloat-rx");
         Assert.Equal(TweakRisk.Orta, rxBloatTweak.Risk);
+
+        var bgThrottleTweak = Assert.Single(TweakCatalog.All, t => t.Id == "net-qos-bg-throttle");
+        Assert.Equal(TweakRisk.Guvenli, bgThrottleTweak.Risk);
+        Assert.Contains("Medal.exe", NetworkTweaks.BackgroundThrottleExes);
+        Assert.Contains("MedalEncoder.exe", NetworkTweaks.BackgroundThrottleExes);
+        Assert.Contains("Overwolf.exe", NetworkTweaks.BackgroundThrottleExes);
+        Assert.Contains("OverwolfBrowser.exe", NetworkTweaks.BackgroundThrottleExes);
 
         foreach (var wifiId in new[] { "net-wifi-power-max", "net-wifi-roam-power", "net-wifi-pref-5ghz", "net-wifi-bgscan-off" })
         {

@@ -13,6 +13,23 @@ namespace OptiCore.Core.Tweaks;
 
 internal static class NetworkTweaks
 {
+    private const string TcpipQosRegPath = @"SYSTEM\CurrentControlSet\Services\Tcpip\QoS";
+    private const string QosPoliciesRegPath = @"SOFTWARE\Policies\Microsoft\Windows\QoS";
+
+    internal static readonly string[] BackgroundThrottleExes =
+    {
+        "Medal.exe",
+        "MedalEncoder.exe",
+        "Overwolf.exe",
+        "OverwolfBrowser.exe",
+        "OverwolfHelper.exe",
+        "OverwolfHelper64.exe",
+        "Outplayed.exe",
+        "OneDrive.exe",
+        "steam.exe",
+        "EpicGamesLauncher.exe"
+    };
+
     internal static IEnumerable<ITweak> Build()
     {
         return new ITweak[]
@@ -52,6 +69,7 @@ internal static class NetworkTweaks
             BuildEthernetEeeOffTweak(),
             BuildEthernetFlowControlOffTweak(),
             BuildQosGamingTweak(),
+            BuildBackgroundUploadThrottleQosTweak(),
             BuildWifiPowerMaxTweak(),
             BuildWifiDriverAntiSpikeTweak(),
             BuildWifiPreferred5GhzTweak(),
@@ -523,7 +541,6 @@ internal static class NetworkTweaks
 
     private static CommandTweak BuildQosGamingTweak()
     {
-        const string qosRegPath = @"SOFTWARE\Policies\Microsoft\Windows\QoS";
         return new CommandTweak(
             "net-qos-gaming",
             "Oyunlarım İçin QoS Paket Önceliği (DSCP 46)",
@@ -536,7 +553,7 @@ internal static class NetworkTweaks
                 try
                 {
                     using var hklm = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
-                    using var key = hklm.OpenSubKey(qosRegPath, false);
+                    using var key = hklm.OpenSubKey(QosPoliciesRegPath, false);
                     if (key == null) return TweakState.NotApplied;
                     return key.GetSubKeyNames().Any(n => n.StartsWith("OptiCore_QoS_", StringComparison.OrdinalIgnoreCase))
                         ? TweakState.Applied
@@ -549,6 +566,9 @@ internal static class NetworkTweaks
                 var games = SettingsStore.Load().MyGameExes;
                 if (games.Count == 0)
                     throw new InvalidOperationException("Önce 'GPU & Oyunlar → Oyunlarım' listesine en az bir oyun .exe dosyası ekleyin.");
+
+                BackupStore.EnsureRegistryBackup(RegistryHive.LocalMachine, TcpipQosRegPath, "Do not use NLA", "net-qos-gaming", "TCP/IP QoS NLA Bypass");
+                RegistryHelper.WriteValue(RegistryHive.LocalMachine, TcpipQosRegPath, "Do not use NLA", RegistryValueKind.String, "1");
 
                 foreach (var game in games)
                 {
@@ -567,6 +587,60 @@ internal static class NetworkTweaks
                 BackupStore.PopCustomBackup("net-qos-gaming");
                 ProcessRunner.RunPowerShellSync(
                     "Get-NetQosPolicy -ErrorAction SilentlyContinue | Where-Object {$_.Name -like 'OptiCore_QoS_*'} | Remove-NetQosPolicy -Confirm:$false -ErrorAction SilentlyContinue");
+                if (!BackupStore.HasBackupForTweak("net-qos-bg-throttle"))
+                    BackupStore.RestoreRegistryBackup(RegistryHive.LocalMachine, TcpipQosRegPath, "Do not use NLA");
+            });
+    }
+
+    private static CommandTweak BuildBackgroundUploadThrottleQosTweak()
+    {
+        return new CommandTweak(
+            "net-qos-bg-throttle",
+            "Klip / Overlay Arka Plan Hız Sınırı (Medal, Overwolf, Steam → 5 Mbps + DSCP 8)",
+            "Medal, Overwolf, OneDrive ve oyun başlatıcılarını kapatmadan arka plan çıkış hızlarını 5 Mbps ve en düşük Wi-Fi WMM kuyruğuyla (DSCP 8) sınırlar; oyun içi 500 ms ping ve geri atma (rubberbanding) sıçramalarını önler.",
+            TweakCategory.Network,
+            TweakRisk.Guvenli,
+            false,
+            getState: () =>
+            {
+                try
+                {
+                    using var hklm = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
+                    using var key = hklm.OpenSubKey(QosPoliciesRegPath, false);
+                    if (key == null) return TweakState.NotApplied;
+                    return key.GetSubKeyNames().Any(n => n.StartsWith("OptiCore_BgThrottle_", StringComparison.OrdinalIgnoreCase))
+                        ? TweakState.Applied
+                        : TweakState.NotApplied;
+                }
+                catch { return TweakState.Unknown; }
+            },
+            apply: () =>
+            {
+                BackupStore.EnsureRegistryBackup(RegistryHive.LocalMachine, TcpipQosRegPath, "Do not use NLA", "net-qos-bg-throttle", "TCP/IP QoS NLA Bypass");
+                RegistryHelper.WriteValue(RegistryHive.LocalMachine, TcpipQosRegPath, "Do not use NLA", RegistryValueKind.String, "1");
+
+                var commands = BackgroundThrottleExes.Select(exe =>
+                {
+                    var pol = $"OptiCore_BgThrottle_{Path.GetFileNameWithoutExtension(exe)}".Replace("'", "''");
+                    var escapedExe = exe.Replace("'", "''");
+                    return $"Remove-NetQosPolicy -Name '{pol}' -Confirm:$false -ErrorAction SilentlyContinue; " +
+                           $"New-NetQosPolicy -Name '{pol}' -AppPathNameMatchCondition '{escapedExe}' -DSCPAction 8 -ThrottleRateActionBitsPerSecond 5000000 -NetworkProfile All -ErrorAction Stop | Out-Null";
+                });
+                var script = string.Join("; ", commands);
+                var res = ProcessRunner.RunPowerShellSync(script, 15000);
+                if (res.ExitCode != 0)
+                    throw new InvalidOperationException($"Arka plan QoS kuralı uygulanamadı: {res.StdErr.Trim()}");
+
+                BackupStore.EnsureCustomBackup("net-qos-bg-throttle", "applied", "net-qos-bg-throttle", "Arka Plan Klip/Overlay QoS Sınırı");
+            },
+            revert: () =>
+            {
+                BackupStore.PopCustomBackup("net-qos-bg-throttle");
+                ProcessRunner.RunPowerShellSync(
+                    "Get-NetQosPolicy -ErrorAction SilentlyContinue | Where-Object {$_.Name -like 'OptiCore_BgThrottle_*'} | Remove-NetQosPolicy -Confirm:$false -ErrorAction SilentlyContinue",
+                    12000);
+                if (!BackupStore.HasBackupForTweak("net-qos-gaming"))
+                    BackupStore.RestoreRegistryBackup(RegistryHive.LocalMachine, TcpipQosRegPath, "Do not use NLA");
             });
     }
 

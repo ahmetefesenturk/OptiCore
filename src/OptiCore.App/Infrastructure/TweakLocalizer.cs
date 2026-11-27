@@ -60,6 +60,7 @@ public static class TweakLocalizer
         ["net-eee-off"] = ("Disable Energy-Efficient Ethernet (EEE)", "Prevents wired adapters from entering low-power states that cause ping spikes."),
         ["net-flow-control-off"] = ("Disable Ethernet Flow Control", "Disables pause-frame packet buffering on wired Ethernet adapters."),
         ["net-qos-gaming"] = ("QoS Packet Priority for My Games (DSCP 46)", "Tags network traffic from your My Games list with high DSCP 46 priority."),
+        ["net-qos-bg-throttle"] = ("Clip / Overlay Background Bandwidth Limit (Medal, Overwolf, Steam → 5 Mbps + DSCP 8)", "Keeps Medal, Overwolf, OneDrive, and launchers running while capping their upload bursts at 5 Mbps with lowest Wi-Fi WMM priority (DSCP 8) to prevent 500ms gaming spikes and rubberbanding."),
         ["net-wifi-power-max"] = ("Set Wi-Fi Power Mode to Maximum Performance (Plugged In)", "Prevents Windows power saving on the wireless adapter under low traffic (no disconnect)."),
         ["net-wifi-roam-power"] = ("Optimize Wi-Fi Driver Roaming & Power Saving", "Reads NIC enum tables to disable driver power saving, maximize TX power, and minimize roaming scans."),
         ["net-wifi-pref-5ghz"] = ("Prefer Wi-Fi 5 GHz Band (Preferred Band)", "Prevents your Wi-Fi adapter from falling back to crowded 2.4 GHz during gaming."),
