@@ -1,0 +1,114 @@
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using OptiCore.App.Controls;
+using OptiCore.Core.Infrastructure;
+using OptiCore.Core.Models;
+using OptiCore.Core.Services;
+using OptiCore.Core.Tweaks;
+
+namespace OptiCore.App.Views;
+
+public partial class PcTweaksView : UserControl
+{
+    private readonly MainWindow _host;
+    private readonly List<TweakCardControl> _cards = new();
+
+    public PcTweaksView(MainWindow host)
+    {
+        InitializeComponent();
+        _host = host;
+    }
+
+    public void BuildCards()
+    {
+        PcTweaksPanel.Children.Clear();
+        PrivacyTweaksPanel.Children.Clear();
+        _cards.Clear();
+
+        foreach (var t in TweakCatalog.ForCategory(TweakCategory.Pc, _host.Profile))
+        {
+            var card = new TweakCardControl(t);
+            _cards.Add(card);
+            PcTweaksPanel.Children.Add(card);
+        }
+
+        foreach (var t in TweakCatalog.ForCategory(TweakCategory.Privacy, _host.Profile))
+        {
+            var card = new TweakCardControl(t);
+            _cards.Add(card);
+            PrivacyTweaksPanel.Children.Add(card);
+        }
+    }
+
+    public void RefreshStates()
+    {
+        _ = RefreshStatesAsync();
+    }
+
+    public async Task RefreshStatesAsync()
+    {
+        await Task.WhenAll(_cards.Select(c => c.RefreshStateAsync()));
+        await RefreshHealthCardAsync();
+    }
+
+    private async Task RefreshHealthCardAsync()
+    {
+        var h = await Task.Run(() => SystemHealthService.Collect());
+        var vbsText = h.VbsEnabled == true ? "Açık" : (h.VbsEnabled == false ? "Kapalı" : "-");
+        var hvciText = h.HvciMemoryIntegrityEnabled == true ? "Açık" : (h.HvciMemoryIntegrityEnabled == false ? "Kapalı" : "-");
+        var pfText = h.PageFileAllocatedMb > 0 ? $"{h.PageFileUsedMb}/{h.PageFileAllocatedMb} MB" : "Oto";
+        var hiberText = h.HibernationEnabled ? "Açık" : "Kapalı";
+
+        HealthSummaryText.Text =
+            $"VBS: {vbsText}  |  HVCI: {hvciText}  |  Pagefile: {pfText}  |  Hibernation: {hiberText}";
+    }
+
+    private void OpenCoreIsolationBtn_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo("windowsdefender://coreisolation") { UseShellExecute = true });
+        }
+        catch
+        {
+            MessageBox.Show("Windows Güvenliği → Cihaz Güvenliği → Çekirdek Yalıtımı menüsünden açabilirsiniz.",
+                "OptiCore", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+    }
+
+    private async void ApplyRecommendedBtn_Click(object sender, RoutedEventArgs e)
+    {
+        await _host.RunBusyAsync("Önerilen ayarlar uygulanıyor...", async _ =>
+        {
+            RestorePointService.EnsureSessionRestorePoint(out string _rp);
+            foreach (var card in _cards.Where(c => c.Tweak.Risk != TweakRisk.Gelismis))
+            {
+                if (card.Tweak.GetState() != TweakState.Applied)
+                    card.Tweak.Apply();
+            }
+            _host.ReloadProfile();
+            await Dispatcher.InvokeAsync(RefreshStates);
+        });
+    }
+
+    private async void RevertAllBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (MessageBox.Show("Bu sayfadaki tüm ayarlar eski haline getirilecek. Onaylıyor musunuz?", "Geri Al", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            return;
+
+        await _host.RunBusyAsync("Ayarlar geri alınıyor...", async _ =>
+        {
+            foreach (var card in _cards)
+            {
+                if (card.Tweak.GetState() == TweakState.Applied)
+                    card.Tweak.Revert();
+            }
+            _host.ReloadProfile();
+            await Dispatcher.InvokeAsync(RefreshStates);
+        });
+    }
+}

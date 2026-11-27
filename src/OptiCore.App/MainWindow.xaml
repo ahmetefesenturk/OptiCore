@@ -1,0 +1,144 @@
+﻿<Window x:Class="OptiCore.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="OptiCore"
+        Icon="pack://application:,,,/Assets/opticore.ico"
+        Background="{StaticResource BgPrimaryBrush}"
+        Foreground="{StaticResource TextPrimaryBrush}"
+        FontFamily="Segoe UI Variable Text, Segoe UI"
+        FontSize="13"
+        Width="1220" Height="760"
+        MinWidth="1100" MinHeight="700"
+        WindowStartupLocation="CenterScreen">
+    <Grid Background="{StaticResource BgPrimaryBrush}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="212"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Clean Minimal Sidebar -->
+        <Border Grid.Column="0" Background="{StaticResource BgSidebarBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,0,1,0">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="OptiCore" FontSize="20" FontWeight="Bold"
+                           Foreground="{StaticResource AccentBrush}" Margin="20,20,16,18"/>
+
+                <StackPanel DockPanel.Dock="Bottom" Margin="14,12">
+                    <Button Content="Tepsiye Küçült" Style="{StaticResource SecondaryButton}" Padding="10,6" Margin="0,0,0,10" Click="MinimizeToTrayBtn_Click"/>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse Width="7" Height="7" Fill="{StaticResource SuccessBrush}" Margin="0,0,7,0"/>
+                        <TextBlock x:Name="AdminBadgeText" Text="Yönetici • v2.1" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel>
+                    <RadioButton x:Name="NavOverview" Style="{StaticResource NavRadioStyle}" IsChecked="True" Tag="Overview" Checked="Nav_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE80F;" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="Genel Bakış" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="NavPc" Style="{StaticResource NavRadioStyle}" Tag="Pc" Checked="Nav_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE945;" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="PC Hızlandır" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="NavNetwork" Style="{StaticResource NavRadioStyle}" Tag="Network" Checked="Nav_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE701;" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="İnternet &amp; Ping" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="NavGpu" Style="{StaticResource NavRadioStyle}" Tag="Gpu" Checked="Nav_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE7FC;" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="GPU &amp; Oyunlar" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="NavCleanup" Style="{StaticResource NavRadioStyle}" Tag="Cleanup" Checked="Nav_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE74D;" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="Temizlik" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="NavDisk" Style="{StaticResource NavRadioStyle}" Tag="Disk" Checked="Nav_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xEDA2;" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="Disk Analizi" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="NavRepair" Style="{StaticResource NavRadioStyle}" Tag="Repair" Checked="Nav_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE90F;" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="Onarım" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="NavSettings" Style="{StaticResource NavRadioStyle}" Tag="Settings" Checked="Nav_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE713;" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="Ayarlar &amp; Geri Al" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Content Host -->
+        <ContentControl x:Name="PageHost" Grid.Column="1"/>
+
+        <!-- Busy Overlay -->
+        <Border x:Name="BusyOverlay" Grid.Column="0" Grid.ColumnSpan="2"
+                Background="#B00B0E14" Visibility="Collapsed">
+            <Border Background="{StaticResource BgCardBrush}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1"
+                    CornerRadius="10" Padding="24,18" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="320">
+                <StackPanel>
+                    <TextBlock Text="İşlem Yürütülüyor" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center"/>
+                    <TextBlock x:Name="BusyMessageText" Text="Lütfen bekleyin..." Margin="0,8,0,12" HorizontalAlignment="Center"/>
+                    <ProgressBar IsIndeterminate="True" Height="5" Foreground="{StaticResource AccentBrush}" Background="#242934"/>
+                </StackPanel>
+            </Border>
+        </Border>
+
+        <!-- Dedicated Live One-Click Optimization Progress Overlay -->
+        <Border x:Name="OneClickOverlay" Grid.Column="0" Grid.ColumnSpan="2"
+                Background="#DC0B0E14" Visibility="Collapsed">
+            <Border Background="{StaticResource BgCardBrush}" BorderBrush="#2D3648" BorderThickness="1"
+                    CornerRadius="10" Padding="28,24" HorizontalAlignment="Center" VerticalAlignment="Center" Width="520">
+                <StackPanel>
+                    <!-- Above Percentage: Section & Current Action -->
+                    <TextBlock x:Name="OcSectionText" Text="Şu an bakılıyor: Güvenlik"
+                               FontSize="12" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="OcActionText" Text="Hazırlanıyor..."
+                               FontSize="16" FontWeight="SemiBold" Margin="0,4,0,16"/>
+
+                    <!-- Middle: Big Percentage + Progress Bar -->
+                    <Grid Margin="0,0,0,8">
+                        <TextBlock x:Name="OcPercentText" Text="%0" FontSize="30" FontWeight="Bold"
+                                   Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Left" VerticalAlignment="Bottom"/>
+                        <TextBlock x:Name="OcStepCountText" Text="0 / 0" FontSize="12.5"
+                                   Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,4"/>
+                    </Grid>
+                    <ProgressBar x:Name="OcProgressBar" Minimum="0" Maximum="100" Value="0" Height="8"
+                                 Foreground="{StaticResource AccentBrush}" Background="#232834" BorderThickness="0"/>
+
+                    <!-- Divider -->
+                    <Border Height="1" Background="#242934" Margin="0,18,0,14"/>
+
+                    <!-- Below Percentage: Short Explanation of Why This Step Matters -->
+                    <TextBlock Text="Bu ayar ne işe yarar?" FontSize="11.5" FontWeight="SemiBold"
+                               Foreground="{StaticResource TextSecondaryBrush}"/>
+                    <TextBlock x:Name="OcBenefitText" Text="" FontSize="12.5" Foreground="#CBD5E1"
+                               Margin="0,5,0,18" LineHeight="18" MinHeight="38"/>
+
+                    <!-- Footer: Live Counters + Cancel -->
+                    <Grid>
+                        <TextBlock x:Name="OcStatsText" Text="Uygulanan: 0  •  Zaten hazır: 0"
+                                   FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                        <Button x:Name="OcCancelBtn" Content="İptal" Style="{StaticResource SecondaryButton}"
+                                Padding="14,5" HorizontalAlignment="Right" Click="OcCancelBtn_Click"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Border>
+    </Grid>
+</Window>

@@ -1,0 +1,134 @@
+<UserControl x:Class="OptiCore.App.Views.GpuGamesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:OptiCore.App.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24">
+        <StackPanel MaxWidth="1100">
+            <StackPanel Margin="0,0,0,14">
+                <TextBlock Text="GPU &amp; Oyunlar" FontSize="20" FontWeight="Bold"/>
+                <TextBlock x:Name="GpuHeaderText" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,0"/>
+            </StackPanel>
+
+            <!-- Per-process GPU Monitor -->
+            <Border Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,10">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Anlık GPU Kullanımı" FontSize="14.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <controls:InfoBubble x:Name="GpuStatusBubble" Tip="GPU ve VRAM kullanan işlemleri listeler. Arka plan uygulamalarını kapatabilir veya güç tasarrufu GPU'suna atayabilirsiniz."/>
+                        </StackPanel>
+                        <Button Content="Yenile" Style="{StaticResource PrimaryButton}" DockPanel.Dock="Right" HorizontalAlignment="Right" Click="RefreshGpuBtn_Click"/>
+                    </DockPanel>
+                    <DataGrid x:Name="GpuProcGrid" MaxHeight="220">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="İşlem" Binding="{Binding ProcessName}" Width="170"/>
+                            <DataGridTextColumn Header="PID" Binding="{Binding Pid}" Width="65"/>
+                            <DataGridTextColumn Header="GPU (%)" Binding="{Binding GpuPercent}" Width="80"/>
+                            <DataGridTextColumn Header="VRAM (MB)" Binding="{Binding DedicatedVramMb}" Width="90"/>
+                            <DataGridTextColumn Header="Tercih" Binding="{Binding GpuPreferenceText}" Width="125"/>
+                            <DataGridTextColumn Header="Durum" Binding="{Binding StatusText}" Width="135"/>
+                            <DataGridTemplateColumn Header="İşlem" Width="*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button Content="Durdur" Style="{StaticResource DangerButton}" Padding="8,3" Margin="0,0,6,0"
+                                                    IsEnabled="{Binding CanControl}" Tag="{Binding}" Click="KillGpuProcBtn_Click"/>
+                                            <Button Content="Güç Tasarrufu GPU" Style="{StaticResource SecondaryButton}" Padding="8,3"
+                                                    IsEnabled="{Binding HasPath}" Tag="{Binding}" Click="AssignEcoGpuBtn_Click"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </Border>
+
+            <!-- My Games + Steam Suggestions -->
+            <Border Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,10">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Oyunlarım" FontSize="14.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <controls:InfoBubble Tip="Listeye eklenen oyunlar Windows DirectX ayarında Yüksek Performans GPU'ya atanır ve Oyun Oturumu / Otomatik Hızlandırma ile algılanır."/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
+                            <Button Content="Steam Oyunlarını Bul" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="ScanSteamBtn_Click"/>
+                            <Button Content=".exe Ekle" Style="{StaticResource PrimaryButton}" Click="AddGameExeBtn_Click"/>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <DataGrid x:Name="MyGamesGrid" MaxHeight="160" Margin="0,0,0,8">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Oyun" Binding="{Binding FileName}" Width="210"/>
+                            <DataGridTextColumn Header="Dosya Yolu" Binding="{Binding FullPath}" Width="*"/>
+                            <DataGridTemplateColumn Header="Kaldır" Width="85">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Button Content="Kaldır" Style="{StaticResource DangerButton}" Padding="8,2" Tag="{Binding FullPath}" Click="RemoveGameBtn_Click"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <StackPanel x:Name="SteamSuggestionsPanel" Visibility="Collapsed" Margin="0,4,0,0">
+                        <TextBlock Text="Bulunan Steam Oyunları" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,6"/>
+                        <DataGrid x:Name="SteamSuggestionsGrid" MaxHeight="150">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Oyun" Binding="{Binding Name}" Width="190"/>
+                                <DataGridTextColumn Header="Dosya Yolu" Binding="{Binding ExePath}" Width="*"/>
+                                <DataGridTemplateColumn Header="Ekle" Width="85">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Button Content="Ekle" Style="{StaticResource PrimaryButton}" Padding="8,2" Tag="{Binding ExePath}" Click="AddSteamSuggestionBtn_Click"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Compact Vendor Advice Strip -->
+            <Border Style="{StaticResource CardBorder}" Padding="14,10">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                        <TextBlock Text="Sürücü Önerileri" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center"/>
+                        <controls:InfoBubble Tip="Sürücü dosyalarına müdahale etmeden kontrol panelinizden manuel yapmanız önerilen temel ayarlar."/>
+                    </StackPanel>
+                    <TextBlock x:Name="VendorAdviceText" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" LineHeight="18"/>
+                </StackPanel>
+            </Border>
+
+            <!-- GPU Tweaks -->
+            <TextBlock Text="GPU Ayarları" FontSize="14" FontWeight="SemiBold" Margin="0,6,0,8"/>
+            <StackPanel x:Name="GpuTweaksPanel"/>
+
+            <!-- Game Developer Section -->
+            <DockPanel Margin="0,10,0,8">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Geliştirici Ayarları" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <controls:InfoBubble Tip="Unity, Unreal Engine ve Visual Studio için sistem iyileştirmeleri ve Defender tarama dışlaması."/>
+                </StackPanel>
+                <Button Content="Proje Klasörü Ekle" Style="{StaticResource SecondaryButton}" Padding="10,5" DockPanel.Dock="Right" HorizontalAlignment="Right" Click="AddDevFolderBtn_Click"/>
+            </DockPanel>
+
+            <Border x:Name="DevFoldersBorder" Style="{StaticResource CardBorder}" Padding="12,8" Visibility="Collapsed">
+                <ItemsControl x:Name="DevFoldersList">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel Margin="0,2">
+                                <TextBlock Text="{Binding}" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/>
+                                <Button Content="Sil" Style="{StaticResource DangerButton}" Padding="8,2" DockPanel.Dock="Right" HorizontalAlignment="Right"
+                                        Tag="{Binding}" Click="RemoveDevFolderBtn_Click"/>
+                            </DockPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+            <StackPanel x:Name="DevTweaksPanel"/>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

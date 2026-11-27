@@ -1,0 +1,129 @@
+<UserControl x:Class="OptiCore.App.Views.DiskAnalyzerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:OptiCore.App.Controls">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,12">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="Disk Analizi" FontSize="20" FontWeight="Bold" VerticalAlignment="Center"/>
+                <controls:InfoBubble Tip="Tüm diskleri tarayarak hangi klasör ve dosyaların ne kadar yer kapladığını gösterir. Klasöre çift tıklayarak içine girebilir, sağ tıklayarak konumunu açabilir veya Geri Dönüşüm Kutusuna taşıyabilirsiniz."/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button x:Name="CancelScanBtn" Content="İptal" Style="{StaticResource DangerButton}"
+                        Visibility="Collapsed" Margin="0,0,8,0" Click="CancelScanBtn_Click"/>
+                <Button x:Name="ScanAllBtn" Content="Tüm Diskleri Tara" Style="{StaticResource PrimaryButton}" Click="ScanAllBtn_Click"/>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Drive Cards Strip -->
+        <ItemsControl Grid.Row="1" x:Name="DrivesPanel" Margin="0,0,0,10">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <WrapPanel Orientation="Horizontal"/>
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border Style="{StaticResource CardBorder}" Width="265" Padding="13,10" Margin="0,0,10,8"
+                            Cursor="Hand" Tag="{Binding Name}" MouseLeftButtonUp="DriveCard_Click"
+                            ToolTip="Bu diski tek başına taramak için tıklayın.">
+                        <StackPanel>
+                            <Grid>
+                                <TextBlock Text="{Binding DisplayTitle}" FontWeight="SemiBold" FontSize="13.5"/>
+                                <TextBlock Text="{Binding PercentText}" FontWeight="Bold" FontSize="13"
+                                           Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Right"/>
+                            </Grid>
+                            <ProgressBar Minimum="0" Maximum="100" Value="{Binding UsedPercent, Mode=OneWay}"
+                                         Height="5" Margin="0,7,0,6"
+                                         Foreground="{StaticResource AccentBrush}" Background="#232834" BorderThickness="0"/>
+                            <TextBlock Text="{Binding UsageSummary}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Live Scan Progress Strip -->
+        <Border Grid.Row="2" Style="{StaticResource CardBorder}" Padding="12,9" Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="ScanStatusText" Text="Başlamak için 'Tüm Diskleri Tara' butonuna tıklayın veya yukarıdan bir disk seçin."
+                           FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                <ProgressBar x:Name="ScanProgressBar" Grid.Column="1" Width="160" Height="5" IsIndeterminate="True"
+                             Visibility="Collapsed" Margin="14,0,0,0"
+                             Foreground="{StaticResource AccentBrush}" Background="#232834" BorderThickness="0"/>
+            </Grid>
+        </Border>
+
+        <!-- Path Navigation & View Mode Strip -->
+        <DockPanel Grid.Row="3" Margin="0,0,0,8">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="UpBtn" Content="Yukarı" Style="{StaticResource SecondaryButton}"
+                        Padding="12,5" Margin="0,0,10,0" IsEnabled="False" Click="UpBtn_Click"/>
+                <TextBlock x:Name="CurrentPathText" Text="Henüz tarama yapılmadı"
+                           FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="540"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button x:Name="TreeModeBtn" Content="Klasör Görünümü" Style="{StaticResource PrimaryButton}"
+                        Padding="12,5" Margin="0,0,6,0" Click="TreeModeBtn_Click"/>
+                <Button x:Name="TopFilesModeBtn" Content="En Büyük Dosyalar" Style="{StaticResource SecondaryButton}"
+                        Padding="12,5" Margin="0,0,8,0" Click="TopFilesModeBtn_Click"/>
+                <Button x:Name="RecycleSelectedBtn" Content="Seçileni Çöpe At" Style="{StaticResource DangerButton}"
+                        Padding="12,5" IsEnabled="False" Click="RecycleSelectedBtn_Click"/>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Main Folder/File DataGrid -->
+        <DataGrid Grid.Row="4" x:Name="ItemsGrid"
+                  MouseDoubleClick="ItemsGrid_MouseDoubleClick"
+                  SelectionChanged="ItemsGrid_SelectionChanged"
+                  PreviewMouseRightButtonDown="ItemsGrid_PreviewMouseRightButtonDown">
+            <DataGrid.ContextMenu>
+                <ContextMenu Opened="RowContextMenu_Opened">
+                    <MenuItem x:Name="CtxOpenFolderItem" Header="İçine Gir" FontWeight="SemiBold" Click="CtxOpenFolder_Click"/>
+                    <MenuItem Header="Dosya Konumunu Aç" Click="CtxOpenLocation_Click"/>
+                    <MenuItem Header="Yolu Kopyala" Click="CtxCopyPath_Click"/>
+                    <MenuItem x:Name="CtxRescanItem" Header="Bu Klasörü Yeniden Tara" Click="CtxRescan_Click"/>
+                    <Separator/>
+                    <MenuItem x:Name="CtxRecycleItem" Header="Geri Dönüşüm Kutusuna Gönder" Foreground="#FCA5A5" Click="CtxRecycle_Click"/>
+                </ContextMenu>
+            </DataGrid.ContextMenu>
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Ad" Binding="{Binding Name}" Width="*"/>
+                <DataGridTextColumn Header="Tür" Binding="{Binding TypeLabel}" Width="75"/>
+                <DataGridTemplateColumn Header="Oran" Width="135">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="48"/>
+                                </Grid.ColumnDefinitions>
+                                <ProgressBar Minimum="0" Maximum="100" Value="{Binding PercentOfParent, Mode=OneWay}"
+                                             Height="5" VerticalAlignment="Center"
+                                             Foreground="{StaticResource AccentBrush}" Background="#232834" BorderThickness="0"/>
+                                <TextBlock Grid.Column="1" Text="{Binding PercentDisplay}" FontSize="11.5"
+                                           HorizontalAlignment="Right" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                            </Grid>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="Boyut" Binding="{Binding SizeDisplay}" Width="95"/>
+                <DataGridTextColumn Header="İçerik" Binding="{Binding ItemCountDisplay}" Width="95"/>
+                <DataGridTextColumn Header="Tarih" Binding="{Binding DateDisplay}" Width="90"/>
+            </DataGrid.Columns>
+        </DataGrid>
+    </Grid>
+</UserControl>

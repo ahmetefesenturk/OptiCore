@@ -1,0 +1,114 @@
+using System;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using OptiCore.Core.Models;
+
+namespace OptiCore.App.Controls;
+
+public partial class TweakCardControl : UserControl
+{
+    public ITweak Tweak { get; }
+    private bool _suppressClick;
+    public event Action? StateChanged;
+
+    public TweakCardControl(ITweak tweak)
+    {
+        InitializeComponent();
+        Tweak = tweak;
+
+        TitleText.Text = tweak.Title;
+        HelpBubble.Tip = string.IsNullOrWhiteSpace(tweak.WarningNote)
+            ? tweak.Description
+            : $"{tweak.Description}\n\nNot: {tweak.WarningNote}";
+
+        RebootBadge.Visibility = tweak.RequiresReboot ? Visibility.Visible : Visibility.Collapsed;
+
+        switch (tweak.Risk)
+        {
+            case TweakRisk.Guvenli:
+                RiskBadge.Background = new SolidColorBrush(Color.FromRgb(16, 56, 44));
+                RiskText.Text = "Güvenli";
+                RiskText.Foreground = new SolidColorBrush(Color.FromRgb(52, 211, 153));
+                break;
+            case TweakRisk.Orta:
+                RiskBadge.Background = new SolidColorBrush(Color.FromRgb(62, 40, 15));
+                RiskText.Text = "Orta";
+                RiskText.Foreground = new SolidColorBrush(Color.FromRgb(251, 191, 36));
+                break;
+            case TweakRisk.Gelismis:
+                RiskBadge.Background = new SolidColorBrush(Color.FromRgb(62, 22, 26));
+                RiskText.Text = "Gelişmiş";
+                RiskText.Foreground = new SolidColorBrush(Color.FromRgb(248, 113, 113));
+                break;
+        }
+    }
+
+    public async Task RefreshStateAsync()
+    {
+        var state = await Task.Run(() => Tweak.GetState());
+        ApplyStateToUi(state);
+    }
+
+    public void RefreshState()
+    {
+        ApplyStateToUi(Tweak.GetState());
+    }
+
+    private void ApplyStateToUi(TweakState state)
+    {
+        _suppressClick = true;
+        ToggleSwitch.IsChecked = state == TweakState.Applied;
+        _suppressClick = false;
+        UnknownText.Visibility = state == TweakState.Unknown ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private async void ToggleSwitch_Click(object sender, RoutedEventArgs e)
+    {
+        if (_suppressClick) return;
+        var apply = ToggleSwitch.IsChecked == true;
+
+        if (apply && Tweak.Risk == TweakRisk.Gelismis)
+        {
+            var confirm = MessageBox.Show(
+                $"{Tweak.Title}\n\n{Tweak.WarningNote ?? Tweak.Description}\n\nBu gelişmiş ayarı uygulamak istiyor musunuz?",
+                "Gelişmiş Ayar Onayı",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+            if (confirm != MessageBoxResult.Yes)
+            {
+                RefreshState();
+                return;
+            }
+        }
+
+        ToggleSwitch.IsEnabled = false;
+        try
+        {
+            await Task.Run(() =>
+            {
+                if (apply)
+                {
+                    Core.Infrastructure.RestorePointService.EnsureSessionRestorePoint(out _);
+                    Tweak.Apply();
+                }
+                else
+                {
+                    Tweak.Revert();
+                }
+            });
+            RefreshState();
+            StateChanged?.Invoke();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Ayar uygulanırken hata oluştu:\n{ex.Message}", "OptiCore", MessageBoxButton.OK, MessageBoxImage.Error);
+            RefreshState();
+        }
+        finally
+        {
+            ToggleSwitch.IsEnabled = true;
+        }
+    }
+}
