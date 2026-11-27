@@ -216,8 +216,10 @@ public partial class NetworkView : UserControl
     private async void ImprovePingBtn_Click(object sender, RoutedEventArgs e)
     {
         bool isWifi = _host.Profile.ActiveAdapter?.IsWifi == true;
+        var initialAdapterName = _host.Profile.ActiveAdapter?.Name;
         var appliedIds = new List<string>();
         bool cleanedWifiNagle = false;
+        bool restoredWifiRsc = false;
         string mtuSummary = "";
         PingTargetResult? beforeGw = null;
         PingTargetResult? afterGw = null;
@@ -239,6 +241,24 @@ public partial class NetworkView : UserControl
                 RestorePointService.EnsureSessionRestorePoint(out string _rp);
                 var byId = TweakCatalog.All.ToDictionary(t => t.Id, StringComparer.OrdinalIgnoreCase);
 
+                static async Task WaitForActiveAdapterAsync(string? expectedName, int maxMs = 6000)
+                {
+                    int elapsed = 0;
+                    while (elapsed < maxMs)
+                    {
+                        var cur = SystemProfiler.ReadActiveAdapter();
+                        if (cur != null && (string.IsNullOrEmpty(expectedName)
+                            || cur.Name.Equals(expectedName, StringComparison.OrdinalIgnoreCase)))
+                        {
+                            return;
+                        }
+                        await Task.Delay(500);
+                        elapsed += 500;
+                    }
+                }
+
+                bool needsSettle = false;
+
                 // Heal harmful wired-only Nagle tweak if user is on Wi-Fi
                 if (isWifi && byId.TryGetValue("net-nagle", out var nagleTweak)
                     && (nagleTweak.GetState() == TweakState.Applied || BackupStore.HasBackupForTweak("net-nagle")))
@@ -255,23 +275,29 @@ public partial class NetworkView : UserControl
                     }
                 }
 
-                var targetIds = isWifi
-                    ? new[] { "net-throttling", "net-psched", "net-tcp-global", "net-dns-neg-cache", "net-wifi-power-max", "net-wifi-pref-5ghz", "net-wifi-roam-power", "net-rsc-off" }
-                    : new[] { "net-throttling", "net-psched", "net-tcp-global", "net-dns-neg-cache", "net-nagle", "net-adapter-power", "net-eee-off", "net-rsc-off" };
-
-                static async Task WaitForActiveAdapterAsync(int maxMs = 6000)
+                // Heal RSC back ON for Wi-Fi 6 throughput & Download Bufferbloat protection
+                if (isWifi && byId.TryGetValue("net-rsc-off", out var rscTweak)
+                    && (rscTweak.GetState() == TweakState.Applied || BackupStore.HasBackupForTweak("net-rsc-off")))
                 {
-                    int elapsed = 0;
-                    while (elapsed < maxMs)
+                    try
                     {
-                        if (SystemProfiler.ReadActiveAdapter() != null)
-                            return;
-                        await Task.Delay(500);
-                        elapsed += 500;
+                        rscTweak.Revert();
+                        restoredWifiRsc = true;
+                        needsSettle = true;
+                        AppLogger.Info("Wi-Fi 6 indirme hızı ve Download Bufferbloat koruması için RSC otomatik yeniden açıldı.");
+                        progress.Report("Wi-Fi RSC yeniden açılıyor, bağdaştırıcı bekleniyor...");
+                        await WaitForActiveAdapterAsync(initialAdapterName, 6000);
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLogger.Warn($"Wi-Fi RSC geri açma atlandı: {ex.Message}");
                     }
                 }
 
-                bool needsSettle = false;
+                var targetIds = isWifi
+                    ? new[] { "net-throttling", "net-psched", "net-tcp-global", "net-dns-neg-cache", "net-wifi-power-max", "net-wifi-pref-5ghz", "net-wifi-roam-power" }
+                    : new[] { "net-throttling", "net-psched", "net-tcp-global", "net-dns-neg-cache", "net-nagle", "net-adapter-power", "net-eee-off", "net-rsc-off" };
+
                 foreach (var id in targetIds)
                 {
                     if (!byId.TryGetValue(id, out var tweak) || !tweak.Applicable(_host.Profile))
@@ -288,7 +314,7 @@ public partial class NetworkView : UserControl
                             {
                                 needsSettle = true;
                                 progress.Report("Ağ bağdaştırıcısının yeniden bağlanması bekleniyor...");
-                                await WaitForActiveAdapterAsync(6000);
+                                await WaitForActiveAdapterAsync(initialAdapterName, 6000);
                             }
                         }
                     }
@@ -352,6 +378,7 @@ public partial class NetworkView : UserControl
         var netLine =
             $"• İnternet (1.1.1.1): {beforeNet.AvgMs:F1} ms (Jitter {beforeNet.JitterMs:F1}, Kayıp %{beforeNet.LossPercent:F0}) → {afterNet.AvgMs:F1} ms (Jitter {afterNet.JitterMs:F1}, Kayıp %{afterNet.LossPercent:F0})";
         var nagleLine = cleanedWifiNagle ? "\n• Wi-Fi için zararlı eski Nagle/TcpAckFrequency ayarı temizlendi." : "";
+        var rscLine = restoredWifiRsc ? "\n• Wi-Fi 6 indirme hızı ve düşük bufferbloat için RSC yeniden açıldı." : "";
         var noteLine = notes.Count > 0 ? $"\n\nAtlananlar: {string.Join("; ", notes.Take(2))}" : "";
 
         bool worsened = appliedIds.Count > 0 && (
@@ -363,7 +390,7 @@ public partial class NetworkView : UserControl
         {
             var revertConfirm = DialogService.Confirm(
                 "Bağlantı Kötüleşmesi Algılandı",
-                $"{gwLine}{netLine}{nagleLine}{mtuSummary}\n\nSon ölçüm öncekine göre daha kötü görünüyor. Bu işlemde uygulanan {appliedIds.Count} değişiklik hemen geri alınsın mı?",
+                $"{gwLine}{netLine}{nagleLine}{rscLine}{mtuSummary}\n\nSon ölçüm öncekine göre daha kötü görünüyor. Bu işlemde uygulanan {appliedIds.Count} değişiklik hemen geri alınsın mı?",
                 isDanger: true);
             if (revertConfirm)
             {
@@ -385,7 +412,7 @@ public partial class NetworkView : UserControl
 
         DialogService.ShowSuccess(
             isWifi ? "Wi-Fi & Ping Akıllı Optimizasyonu" : "Ağ & Ping Akıllı Optimizasyonu",
-            $"Tamamlandı ({appliedIds.Count} yeni optimizasyon uygulandı).\n\n{gwLine}{netLine}{nagleLine}{mtuSummary}{noteLine}");
+            $"Tamamlandı ({appliedIds.Count} yeni optimizasyon uygulandı).\n\n{gwLine}{netLine}{nagleLine}{rscLine}{mtuSummary}{noteLine}");
     }
 
     private void KillNetProcBtn_Click(object sender, RoutedEventArgs e)

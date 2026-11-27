@@ -358,14 +358,33 @@ public static class SystemProfiler
         return list;
     }
 
+    internal static bool IsVirtualOrFilterAdapter(string name, string description)
+    {
+        var combined = $"{name} {description}";
+        string[] tokens =
+        {
+            "WFP", "LightWeight Filter", "QoS Packet Scheduler", "Wi-Fi Direct",
+            "Virtual", "Hyper-V", "vEthernet", "Npcap", "Loopback", "TAP-Windows", "Teredo"
+        };
+        return tokens.Any(t => combined.Contains(t, StringComparison.OrdinalIgnoreCase));
+    }
+
     public static NetworkAdapterInfo? ReadActiveAdapter()
     {
         try
         {
-            var candidate = NetworkInterface.GetAllNetworkInterfaces()
+            var upNonLoopback = NetworkInterface.GetAllNetworkInterfaces()
                 .Where(n => n.OperationalStatus == OperationalStatus.Up
                     && n.NetworkInterfaceType != NetworkInterfaceType.Loopback
                     && n.NetworkInterfaceType != NetworkInterfaceType.Tunnel)
+                .ToList();
+
+            var candidate = upNonLoopback
+                .Where(n => !IsVirtualOrFilterAdapter(n.Name, n.Description))
+                .OrderByDescending(n => n.GetIPProperties().GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork))
+                .ThenByDescending(n => n.Speed)
+                .FirstOrDefault()
+                ?? upNonLoopback
                 .OrderByDescending(n => n.GetIPProperties().GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork))
                 .ThenByDescending(n => n.Speed)
                 .FirstOrDefault();

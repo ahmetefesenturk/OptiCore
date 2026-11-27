@@ -524,13 +524,13 @@ internal static class NetworkTweaks
     {
         return new CommandTweak(
             "net-rsc-off",
-            "Ağ Paketi Birleştirmeyi (RSC) Kapat (Wi-Fi / Ethernet Spike Önleyici)",
-            "Wi-Fi 6 ve Ethernet kartlarında paketleri birleştirip bekleterek oyun pingini sıçratan Receive Segment Coalescing (RSC) özelliğini kapatır.",
+            "Ağ Paketi Birleştirmeyi (RSC) Kapat (Eski Kartlar / İsteğe Bağlı)",
+            "Ağ kartının indirme paketlerini birleştiren Receive Segment Coalescing (RSC) özelliğini kapatır.",
             TweakCategory.Network,
-            TweakRisk.Orta,
+            TweakRisk.Gelismis,
             false,
             applicable: p => p.ActiveAdapter != null,
-            warningNote: "Uygulanırken ağ bağlantısı 1–2 sn yenilenebilir; tek tıkla eski haline döner.",
+            warningNote: "Wi-Fi 6 (802.11ax) kartlarda RSC'yi kapatmak indirme hızını düşürebilir ve Download Bufferbloat'ı artırabilir. Yalnızca eski ağ kartlarında anlık ping sıçraması yaşıyorsanız deneyin; tek tıkla geri alınır.",
             getState: () =>
             {
                 var adapterName = Services.SystemProfiler.ReadActiveAdapter()?.Name;

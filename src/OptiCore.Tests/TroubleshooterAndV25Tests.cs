@@ -203,4 +203,29 @@ public sealed class TroubleshooterAndV25Tests
         Assert.False(PingTester.IsBuiltInWindows11DohServer("94.140.15.15"));
         Assert.False(PingTester.IsBuiltInWindows11DohServer("192.168.1.1"));
     }
+
+    [Fact]
+    public void SystemProfiler_IsVirtualOrFilterAdapter_ExcludesWfpAndWifiDirect()
+    {
+        Assert.True(SystemProfiler.IsVirtualOrFilterAdapter(
+            "Yerel Ağ Bağlantısı* 6-WFP Native MAC Layer LightWeight Filter-0000",
+            "WFP Native MAC Layer LightWeight Filter"));
+        Assert.True(SystemProfiler.IsVirtualOrFilterAdapter(
+            "Yerel Ağ Bağlantısı* 11",
+            "Microsoft Wi-Fi Direct Virtual Adapter"));
+
+        Assert.False(SystemProfiler.IsVirtualOrFilterAdapter(
+            "Wi-Fi 2",
+            "MediaTek Wi-Fi 6 MT7902LEN Wireless LAN Card"));
+        Assert.False(SystemProfiler.IsVirtualOrFilterAdapter(
+            "Ethernet",
+            "Realtek PCIe GbE Family Controller"));
+    }
+
+    [Fact]
+    public void NetworkTweaks_RscOff_IsAdvancedRiskToProtectWifi6Throughput()
+    {
+        var tweak = TweakCatalog.All.First(t => t.Id == "net-rsc-off");
+        Assert.Equal(TweakRisk.Gelismis, tweak.Risk);
+    }
 }
