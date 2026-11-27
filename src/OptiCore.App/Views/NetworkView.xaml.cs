@@ -19,6 +19,7 @@ public partial class NetworkView : UserControl
     private readonly MainWindow _host;
     private readonly List<TweakCardControl> _cards = new();
     private DnsBenchmarkResult? _fastestDns;
+    private int? _recommendedMtu;
 
     public sealed class NetProcRow
     {
@@ -144,14 +145,15 @@ public partial class NetworkView : UserControl
     private async void ApplyFastestDnsBtn_Click(object sender, RoutedEventArgs e)
     {
         if (_fastestDns == null) return;
+        bool enableDoh = EnableDohCheck.IsChecked == true;
         await _host.RunBusyAsync($"En hızlı DNS ({_fastestDns.ProviderName}) uygulanıyor...", async _ =>
         {
-            PingTester.ApplyDnsServers(_fastestDns.PrimaryIp, _fastestDns.SecondaryIp);
+            PingTester.ApplyDnsServers(_fastestDns.PrimaryIp, _fastestDns.SecondaryIp, enableDoh);
             _host.ReloadProfile();
             await Dispatcher.InvokeAsync(() =>
             {
                 InitializeView();
-                DialogService.Toast($"{_fastestDns.ProviderName} ({_fastestDns.PrimaryIp}) uygulandı.", ToastKind.Success);
+                DialogService.Toast($"{_fastestDns.ProviderName} ({_fastestDns.PrimaryIp}) uygulandı{(enableDoh ? " + DoH" : "")}.", ToastKind.Success);
             });
         });
     }
@@ -296,7 +298,60 @@ public partial class NetworkView : UserControl
                 MtuResultText.SetResourceReference(
                     TextBlock.ForegroundProperty,
                     res.Success ? "TextPrimaryBrush" : "WarningBrush");
+                if (res.Success && res.OptimalMtu >= 1280)
+                {
+                    _recommendedMtu = res.OptimalMtu;
+                    ApplyMtuBtn.IsEnabled = res.OptimalMtu != res.CurrentMtu;
+                }
             });
+        });
+    }
+
+    private async void ApplyMtuBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_recommendedMtu.HasValue) return;
+        int targetMtu = _recommendedMtu.Value;
+        await _host.RunBusyAsync($"MTU ({targetMtu}) uygulanıyor...", _ =>
+        {
+            NetworkDiagnostics.ApplyMtu(targetMtu);
+            return Task.CompletedTask;
+        });
+        ApplyMtuBtn.IsEnabled = false;
+        DialogService.Toast($"MTU değeri {targetMtu} olarak uygulandı (yedek alındı).", ToastKind.Success);
+    }
+
+    private async void RevertMtuBtn_Click(object sender, RoutedEventArgs e)
+    {
+        await _host.RunBusyAsync("Orijinal MTU geri yükleniyor...", _ =>
+        {
+            NetworkDiagnostics.RevertMtu();
+            return Task.CompletedTask;
+        });
+        DialogService.Toast("Kayıtlı orijinal MTU geri yüklendi.", ToastKind.Info);
+    }
+
+    private async void CheckIpStackBtn_Click(object sender, RoutedEventArgs e)
+    {
+        await _host.RunBusyAsync("IPv4 / IPv6 bağlantısı ölçülüyor...", async _ =>
+        {
+            var res = await NetworkDiagnostics.CheckIpStackHealthAsync();
+            await Dispatcher.InvokeAsync(() =>
+            {
+                IpStackResultText.Text = res.SummaryText;
+                IpStackResultText.SetResourceReference(
+                    TextBlock.ForegroundProperty,
+                    res.Ipv4Ok ? "TextPrimaryBrush" : "WarningBrush");
+            });
+        });
+    }
+
+    private async void RunTracerouteBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var host = string.IsNullOrWhiteSpace(TraceHostInput.Text) ? "1.1.1.1" : TraceHostInput.Text.Trim();
+        await _host.RunBusyAsync($"{host} rotası izleniyor...", async _ =>
+        {
+            var hops = await NetworkDiagnostics.RunTracerouteAsync(host);
+            await Dispatcher.InvokeAsync(() => TraceGrid.ItemsSource = hops);
         });
     }
 }

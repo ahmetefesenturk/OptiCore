@@ -31,8 +31,52 @@ public sealed record OneClickSummary(
     List<string> Warnings,
     bool Cancelled);
 
+public sealed record OneClickPreview(
+    List<ITweak> PendingTweaks,
+    int AlreadyAppliedCount,
+    List<string> ExtraActions);
+
 public static class OneClickOptimizer
 {
+    public static OneClickPreview Preview(SystemProfile profile)
+    {
+        var hasGames = SettingsStore.Load().MyGameExes.Count > 0;
+        var targets = TweakCatalog.All
+            .Where(t => t.Applicable(profile)
+                && (t.Risk == TweakRisk.Guvenli || t.Risk == TweakRisk.Orta)
+                && (hasGames || !t.Id.Equals("net-qos-gaming", StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+
+        var pending = new List<ITweak>();
+        int alreadyOk = 0;
+
+        foreach (var tweak in targets)
+        {
+            try
+            {
+                if (tweak.GetState() != TweakState.Applied)
+                    pending.Add(tweak);
+                else
+                    alreadyOk++;
+            }
+            catch
+            {
+                pending.Add(tweak);
+            }
+        }
+
+        var extra = new List<string>
+        {
+            "Sistem Geri Yükleme Noktası oluştur",
+            "Arka plan Windows indirmelerini duraklat",
+            "DNS önbelleğini temizle",
+            "Standby RAM belleğini serbest bırak",
+            "Güvenli geçici dosyaları temizle (Shader önbellekleri korunur)"
+        };
+
+        return new OneClickPreview(pending, alreadyOk, extra);
+    }
+
     private static string GetCategoryDisplayName(TweakCategory cat) => cat switch
     {
         TweakCategory.Pc => "PC & Performans",

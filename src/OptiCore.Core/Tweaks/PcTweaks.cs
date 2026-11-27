@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
 using OptiCore.Core.Infrastructure;
@@ -262,10 +263,72 @@ internal static class PcTweaks
                 new[]
                 {
                     new RegistryEntrySpec(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\Session Manager\Power", "HiberbootEnabled", RegistryValueKind.DWord, 0)
+                }),
+
+            BuildRawMouseTweak(),
+
+            new RegistryTweak(
+                "pc-keyboard-fast",
+                "Klavye Tepki & Tekrar Hızını Optimize Et",
+                "Klavye tekrar gecikmesini en aza indirip (KeyboardDelay=0) tekrar hızını maksimuma (31) çıkarır.",
+                TweakCategory.Pc,
+                TweakRisk.Guvenli,
+                false,
+                new[]
+                {
+                    new RegistryEntrySpec(RegistryHive.CurrentUser, @"Control Panel\Keyboard", "KeyboardDelay", RegistryValueKind.String, "0"),
+                    new RegistryEntrySpec(RegistryHive.CurrentUser, @"Control Panel\Keyboard", "KeyboardSpeed", RegistryValueKind.String, "31")
                 })
         };
 
         return list;
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool SystemParametersInfoW(uint uiAction, uint uiParam, int[] pvParam, uint fWinIni);
+
+    private static CommandTweak BuildRawMouseTweak()
+    {
+        const string mouseKey = @"Control Panel\Mouse";
+        const uint spiSetMouse = 0x0004;
+        const uint spifSendWinIniChange = 0x03;
+
+        return new CommandTweak(
+            "pc-mouse-raw",
+            "Fare İvmelenmesini Kapat (1:1 Raw His)",
+            "Windows 'İşaretçi hassasiyetini artır' ivmelenmesini kapatarak nişan ve masaüstü hareketlerinde 1:1 tutarlılık sağlar.",
+            TweakCategory.Pc,
+            TweakRisk.Guvenli,
+            false,
+            getState: () =>
+            {
+                var s = RegistryHelper.ReadValue(RegistryHive.CurrentUser, mouseKey, "MouseSpeed")?.ToString()?.Trim();
+                var t1 = RegistryHelper.ReadValue(RegistryHive.CurrentUser, mouseKey, "MouseThreshold1")?.ToString()?.Trim();
+                var t2 = RegistryHelper.ReadValue(RegistryHive.CurrentUser, mouseKey, "MouseThreshold2")?.ToString()?.Trim();
+                if (s == null || t1 == null || t2 == null)
+                    return TweakState.NotApplied;
+                return (s == "0" && t1 == "0" && t2 == "0") ? TweakState.Applied : TweakState.NotApplied;
+            },
+            apply: () =>
+            {
+                BackupStore.EnsureRegistryBackup(RegistryHive.CurrentUser, mouseKey, "MouseSpeed", "pc-mouse-raw", "MouseSpeed");
+                BackupStore.EnsureRegistryBackup(RegistryHive.CurrentUser, mouseKey, "MouseThreshold1", "pc-mouse-raw", "MouseThreshold1");
+                BackupStore.EnsureRegistryBackup(RegistryHive.CurrentUser, mouseKey, "MouseThreshold2", "pc-mouse-raw", "MouseThreshold2");
+                RegistryHelper.WriteValue(RegistryHive.CurrentUser, mouseKey, "MouseSpeed", RegistryValueKind.String, "0");
+                RegistryHelper.WriteValue(RegistryHive.CurrentUser, mouseKey, "MouseThreshold1", RegistryValueKind.String, "0");
+                RegistryHelper.WriteValue(RegistryHive.CurrentUser, mouseKey, "MouseThreshold2", RegistryValueKind.String, "0");
+                try { SystemParametersInfoW(spiSetMouse, 0, new[] { 0, 0, 0 }, spifSendWinIniChange); } catch { }
+            },
+            revert: () =>
+            {
+                BackupStore.RestoreRegistryBackup(RegistryHive.CurrentUser, mouseKey, "MouseSpeed");
+                BackupStore.RestoreRegistryBackup(RegistryHive.CurrentUser, mouseKey, "MouseThreshold1");
+                BackupStore.RestoreRegistryBackup(RegistryHive.CurrentUser, mouseKey, "MouseThreshold2");
+                int s = int.TryParse(RegistryHelper.ReadValue(RegistryHive.CurrentUser, mouseKey, "MouseSpeed")?.ToString(), out var sv) ? sv : 1;
+                int t1 = int.TryParse(RegistryHelper.ReadValue(RegistryHive.CurrentUser, mouseKey, "MouseThreshold1")?.ToString(), out var tv1) ? tv1 : 6;
+                int t2 = int.TryParse(RegistryHelper.ReadValue(RegistryHive.CurrentUser, mouseKey, "MouseThreshold2")?.ToString(), out var tv2) ? tv2 : 10;
+                try { SystemParametersInfoW(spiSetMouse, 0, new[] { t1, t2, s }, spifSendWinIniChange); } catch { }
+            });
     }
 
     private static CommandTweak BuildPowerPlanTweak()

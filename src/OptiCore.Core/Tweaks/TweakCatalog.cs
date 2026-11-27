@@ -34,6 +34,7 @@ public static class TweakCatalog
         }
         Services.NetworkMonitor.ResumeBackgroundDownloads();
         Services.PingTester.RevertDnsServers();
+        Services.NetworkDiagnostics.RevertMtu();
         foreach (var blockedExe in Services.NetworkMonitor.GetOptiCoreBlockedExeNames())
         {
             Services.NetworkMonitor.UnblockProcessOutbound(blockedExe);

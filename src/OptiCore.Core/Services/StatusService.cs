@@ -163,7 +163,39 @@ public static class StatusService
                 "Ekran Ayarları"));
         }
 
-        // 12. Yeniden başlatma
+        // 12. RAM XMP / EXPO durumu (salt okunur)
+        if (profile.RamXmpLikelyEnabled.HasValue)
+        {
+            var xmpOk = profile.RamXmpLikelyEnabled.Value;
+            var genLabel = string.IsNullOrEmpty(profile.RamGeneration) ? "RAM" : profile.RamGeneration;
+            var xmpDetail = xmpOk
+                ? $"{genLabel} @ {profile.RamSpeedMhz} MHz (XMP/EXPO yüksek frekans aktif)"
+                : $"{genLabel} @ {profile.RamSpeedMhz} MHz görünüyor — BIOS'tan XMP/EXPO açmanız FPS'i ciddi artırabilir.";
+            items.Add(new StatusChecklistItem(
+                "ram-xmp",
+                $"Bellek Profili: {(xmpOk ? "XMP/EXPO Aktif" : "XMP/EXPO Kapalı Olabilir")}",
+                xmpDetail,
+                xmpOk,
+                false));
+        }
+
+        // 13. Resizable BAR (ReBAR / SAM) durumu (salt okunur)
+        if (profile.ResizableBarEnabled.HasValue)
+        {
+            var rebarOk = profile.ResizableBarEnabled.Value;
+            var sizePart = profile.ResizableBarSizeMb.HasValue ? $" ({profile.ResizableBarSizeMb} MB BAR1)" : "";
+            var rebarDetail = rebarOk
+                ? $"Resizable BAR / SAM etkin{sizePart}."
+                : $"Resizable BAR kapalı görünüyor{sizePart}; BIOS'tan Above 4G Decoding + ReBAR açmanız önerilir.";
+            items.Add(new StatusChecklistItem(
+                "rebar",
+                $"Resizable BAR: {(rebarOk ? "Açık" : "Kapalı")}",
+                rebarDetail,
+                rebarOk,
+                false));
+        }
+
+        // 14. Yeniden başlatma
         if (settings.PendingReboot)
         {
             items.Add(new StatusChecklistItem(

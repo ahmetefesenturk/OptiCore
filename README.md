@@ -1,4 +1,4 @@
-# OptiCore v2.2 — Windows 11 Oyun, Geliştirici ve Ağ Optimizasyon Uygulaması
+# OptiCore v2.3 — Windows 11 Oyun, Geliştirici ve Ağ Optimizasyon Uygulaması
 
 OptiCore; Windows 11 sisteminizi oyun ve oyun geliştirme (Unity, Unreal Engine, Visual Studio) için sade, güvenli ve **sıfır arka plan yükü** ilkesiyle hızlandırmak, ping/jitter değerlerini iyileştirmek, disk/RAM temizliği yapmak ve bozuk sistem dosyalarını onarmak için tasarlanmış tam yedekli bir masaüstü uygulamasıdır.
 
@@ -9,8 +9,9 @@ OptiCore; Windows 11 sisteminizi oyun ve oyun geliştirme (Unity, Unreal Engine,
 1. **Genel Bakış**
    - İşlemci, ekran kartı, RAM, disk, ağ bağdaştırıcısı, ekran çözünürlüğü/Hz ve güç planını otomatik algılar (Intel/AMD/NVIDIA ve Laptop/Masaüstü uyumlu).
    - Uygulama açıkken **CPU, RAM, GPU ve Ping için canlı 60 sn sparkline grafikleri**, sıcaklık izleme (NVIDIA SMI + AMD/Intel WDDM D3DKMT + CPU ACPI/ThermalZone) ve **Optimizasyon Skoru (`0–100`)** sunar.
-   - **Tek Tıkla Optimize Et** butonu ile tek seferde güvenli optimizasyonları uygular.
-   - **Oyun Öncesi Hazırla**: Tek tıkla Standby RAM'i temizler, arka plan Windows indirmelerini duraklatır ve DNS önbelleğini temizler (uygulamayı açık bırakmadan oyuna geçebilirsiniz).
+   - **Tek Tıkla Optimize Et (Dry-Run + Kanıt Raporu)**: Önce değişecek ayarları önizletir, ardından uygular ve öncesi/sonrası skor, boş RAM ve ping kanıt raporunu (`.html`/`.txt`) sunar.
+   - **Donanım & BIOS Sağlığı**: RAM XMP/EXPO durumu, Resizable BAR (ReBAR/SAM) ve CPU mimarisi (Tek/Çift CCD X3D, Intel Hibrit P+E) denetimi.
+   - **Oyun Öncesi Hazırla & `--prep-game`**: Tek tıkla Standby RAM, indirme duraklatma ve DNS temizliği (isteğe bağlı masaüstü kısayolu ile pencere açmadan 2 sn'de çalışır ve kapanır).
    - **Kalıcı Çalışma Profilleri**: `Oyun / Geliştirici / Dengeli` profilleri tamamen kalıcı sistem ayarlarını uygular.
 
 2. **PC Hızlandır**
@@ -21,7 +22,7 @@ OptiCore; Windows 11 sisteminizi oyun ve oyun geliştirme (Unity, Unreal Engine,
 3. **İnternet & Ping**
    - Çoklu hedef Ping & Jitter ölçümü (20 paket), özel oyun sunucusu ekleme ve **Oyun Bölgeleri** (Frankfurt, Viyana, Londra, İrlanda, Paris, Stockholm) ping testi.
    - DNS hız karşılaştırması (Cloudflare, Google, Quad9, AdGuard ve mevcut DNS) ve **En Hızlısını Uygula**.
-   - **Bufferbloat & MTU** testleri, **Ping'i İyileştir** karşılaştırmalı optimizasyonu ve sekme açıkken çalışan işlem bazlı ETW ağ izleyici.
+   - **Bufferbloat, MTU Uygula & IPv4/IPv6 Kontrol**: Test edilen en iyi MTU'yu yedekli şekilde tek tıkla uygular/geri alır, şifreli DNS (DoH) şablonlarını yapılandırır, IPv4/IPv6 sağlığını ölçer ve **Hop / Traceroute Teşhisi** ile modem/ISS/sunucu gecikmesini gösterir.
    - Ethernet EEE/Green Ethernet, Flow Control, Interrupt Moderation ve oyunlarınız için **QoS DSCP 46** paket önceliği ayarları.
 
 4. **GPU & Oyunlar**
@@ -29,9 +30,10 @@ OptiCore; Windows 11 sisteminizi oyun ve oyun geliştirme (Unity, Unreal Engine,
    - **Oyunlarım** listesi ve çoklu platform oyun tarayıcısı (**Steam, Epic Games, Riot Games, Xbox / GamePass**) ile oyunları Yüksek Performans GPU'ya ve QoS DSCP 46 listesine ekler.
    - NVIDIA / AMD / Intel sürücü önerileri, GPU MSI Mode, TDR zaman aşımı (`TdrDelay=10`), MPO düzeltmesi, Geliştirici Modu, Uzun Dosya Yolları ve Defender dışlama yönetimi.
 
-5. **Temizlik & Disk Analizi**
+5. **Temizlik, Disk Analizi & Uygulamalar**
    - **RAM ve Standby Bellek Temizleyici**, **Disk & Önbellek Temizliği** (`Prefetch` korunur, shader/dev önbellekleri varsayılan seçili değildir), **Windows Gereksiz Uygulamaları**, **Başlangıç Programları**, **Büyük Dosya Tarayıcı**, **İsteğe Bağlı Arka Plan Hizmetleri** ve **SSD Sağlığı & TRIM**.
    - **Disk Analizi**: Tüm diskleri tarar, klasör içi gezinme ve en büyük dosyalar görünümüyle güvenli şekilde Geri Dönüşüm Kutusuna taşıma sunar.
+   - **Uygulamalar & Artık Temizliği**: Kurulu desktop ve Microsoft Store (`Appx`) uygulamalarını kaldırır; dosyaları silinmiş **hayalet kayıtları** temizler, inatçı uygulamaları zorla kaldırır ve `ProgramData`/`AppData`/`Program Files` içindeki kaldırılmış uygulama artıklarını güvenle Geri Dönüşüm Kutusuna taşır.
 
 6. **Onarım**
    - Canlı günlük akışlı: **Tam Onarım (`SFC -> DISM -> SFC`)**, `sfc /scannow`, `DISM /RestoreHealth`, `chkdsk C: /scan`, Ağ Yığını Sıfırlama, Windows Update Bileşen Sıfırlama, Simge Önbelleği Yenileme ve Microsoft Store (`wsreset.exe`) sıfırlama.

@@ -14,7 +14,7 @@ public sealed class TweakCatalogTests
     {
         var all = TweakCatalog.All;
 
-        Assert.Equal(48, all.Count);
+        Assert.Equal(50, all.Count);
 
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var tweak in all)

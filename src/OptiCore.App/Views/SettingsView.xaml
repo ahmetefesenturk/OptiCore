@@ -31,7 +31,7 @@
                         </StackPanel>
                     </DockPanel>
 
-                    <TextBlock x:Name="UpdateStatusText" Text="OptiCore v2.2.0 • İsteğe bağlı sürüm kontrolü (arka planda otomatik istek gönderilmez)" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12"/>
+                    <TextBlock x:Name="UpdateStatusText" Text="OptiCore v2.3.0 • İsteğe bağlı sürüm kontrolü (arka planda otomatik istek gönderilmez)" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12"/>
                 </StackPanel>
             </Border>
 
@@ -49,6 +49,8 @@
                         <Button Content="{DynamicResource Str_OpenLogFile}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,6" Click="OpenLogFileBtn_Click"/>
                         <Button Content="{DynamicResource Str_ExportProfile}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,6" Click="ExportProfileBtn_Click"/>
                         <Button Content="{DynamicResource Str_ImportProfile}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,6" Click="ImportProfileBtn_Click"/>
+                        <Button Content="{DynamicResource Str_CreateGameShortcut}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,6" Click="CreateShortcutBtn_Click"
+                                ToolTip="Masaüstüne pencere açmadan tek tıkla Oyun Öncesi Hazırla (--prep-game) çalıştıran kısayol oluşturur."/>
                         <Button Content="{DynamicResource Str_Refresh}" Style="{StaticResource SecondaryButton}" Margin="0,0,0,6" Click="RefreshBackupsBtn_Click"/>
                     </WrapPanel>
                 </StackPanel>

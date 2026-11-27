@@ -50,6 +50,16 @@
 
 ---
 
+## Faz 5 (v2.3 — S++ Sıfır Risk + Güvenli Paket & Uygulama/Artık Kaldırıcı)
+- [x] **Donanım & BIOS Teşhisleri:** RAM XMP/EXPO hız kontrolü, Resizable BAR (ReBAR/SAM) kontrolü ve CPU mimari notu (Tek/Çift CCD X3D, Intel Hibrit P+E).
+- [x] **Güvenli Giriş Ayarları:** Fare ivmelenmesi kapatma (`pc-mouse-raw`) ve klavye tekrar gecikmesi/hızı (`pc-keyboard-fast`).
+- [x] **Güvenli Ağ S++:** Optimal MTU tek tıkla uygula/geri al, şifreli DNS (DoH) desteği, Hop / Traceroute teşhisi ve IPv4/IPv6 sağlık kontrolü.
+- [x] **Dry-Run, Kanıt Raporu & CLI:** *Tek Tıkla Optimize Et* öncesi Dry-Run önizleme, öncesi/sonrası `.html`/`.txt` kanıt raporu ve `--prep-game` masaüstü kısayol modu.
+- [x] **Uygulamalar & Artık Temizliği (`AppsView`):** Kurulu / Store (Appx) / Hayalet kayıt tespiti, inatçı uygulama zorla kaldırma ve kaldırılmış programların klasör artıklarını Geri Dönüşüm Kutusuna taşıma.
+- [x] **%100 TR/EN Tweak Çevirisi & CI/CD:** Tüm 50 ayar için `TweakLocalizer` ve `.github/workflows/release.yml` otomatik release akışı.
+
+---
+
 ## Proje & Repo Bilgisi
 - **Çalışma Klasörü:** `C:\Dev\OptiCore`
 - **GitHub Remote:** `https://github.com/ahmetefesenturk/OptiCore.git` (`main`)

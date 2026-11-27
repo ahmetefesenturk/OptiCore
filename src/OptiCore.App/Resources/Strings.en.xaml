@@ -9,6 +9,7 @@
     <sys:String x:Key="Str_NavGpu">GPU &amp; Games</sys:String>
     <sys:String x:Key="Str_NavCleanup">Cleanup</sys:String>
     <sys:String x:Key="Str_NavDisk">Disk Analyzer</sys:String>
+    <sys:String x:Key="Str_NavApps">Apps</sys:String>
     <sys:String x:Key="Str_NavRepair">Repair</sys:String>
     <sys:String x:Key="Str_NavSettings">Settings &amp; Revert</sys:String>
 
@@ -20,8 +21,8 @@
     <sys:String x:Key="Str_Ok">OK</sys:String>
     <sys:String x:Key="Str_Yes">Yes</sys:String>
     <sys:String x:Key="Str_No">No</sys:String>
-    <sys:String x:Key="Str_AdminBadge">Administrator • v2.2</sys:String>
-    <sys:String x:Key="Str_LimitedBadge">Standard User • v2.2</sys:String>
+    <sys:String x:Key="Str_AdminBadge">Administrator • v2.3</sys:String>
+    <sys:String x:Key="Str_LimitedBadge">Standard User • v2.3</sys:String>
 
     <!-- Overview -->
     <sys:String x:Key="Str_OverviewTitle">Overview</sys:String>
@@ -53,6 +54,7 @@
     <sys:String x:Key="Str_CleanupTitle">Cleanup</sys:String>
     <sys:String x:Key="Str_DiskTitle">Disk Analyzer</sys:String>
     <sys:String x:Key="Str_ScanAllDrives">Scan All Drives</sys:String>
+    <sys:String x:Key="Str_AppsTitle">Apps &amp; Leftover Cleaner</sys:String>
     <sys:String x:Key="Str_RepairTitle">Repair</sys:String>
 
     <!-- Settings -->
@@ -72,6 +74,7 @@
     <sys:String x:Key="Str_OpenLogFile">Open Log File</sys:String>
     <sys:String x:Key="Str_ExportProfile">Export Profile</sys:String>
     <sys:String x:Key="Str_ImportProfile">Import Profile</sys:String>
+    <sys:String x:Key="Str_CreateGameShortcut">Desktop Game Shortcut</sys:String>
     <sys:String x:Key="Str_RuntimeUpdates">Runtime &amp; Updates</sys:String>
     <sys:String x:Key="Str_BackupList">Modified Settings (Backup History)</sys:String>
 

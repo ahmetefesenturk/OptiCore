@@ -74,6 +74,11 @@ public sealed class SystemProfile
     public List<GpuInfo> Gpus { get; init; } = new();
     public long TotalRamBytes { get; init; }
     public int RamSpeedMhz { get; init; }
+    public string RamGeneration { get; init; } = "";
+    public bool? RamXmpLikelyEnabled { get; init; }
+    public bool? ResizableBarEnabled { get; init; }
+    public long? ResizableBarSizeMb { get; init; }
+    public string CpuArchitectureNote { get; init; } = "";
     public string OsCaption { get; init; } = "Windows 11";
     public string OsBuild { get; init; } = "";
     public List<DiskInfo> Disks { get; init; } = new();

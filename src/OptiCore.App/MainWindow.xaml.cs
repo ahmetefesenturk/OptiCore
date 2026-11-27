@@ -31,6 +31,7 @@ public partial class MainWindow : Window
     private readonly GpuGamesView _gpuGamesView;
     private readonly CleanupView _cleanupView;
     private readonly DiskAnalyzerView _diskAnalyzerView;
+    private readonly AppsView _appsView;
     private readonly RepairView _repairView;
     private readonly SettingsView _settingsView;
 
@@ -39,6 +40,7 @@ public partial class MainWindow : Window
     private bool _gpuBuilt;
     private bool _cleanupBuilt;
     private bool _diskBuilt;
+    private bool _appsBuilt;
     private bool _isAdmin;
 
     private readonly DispatcherTimer _tickTimer;
@@ -66,6 +68,7 @@ public partial class MainWindow : Window
         _gpuGamesView = new GpuGamesView(this);
         _cleanupView = new CleanupView(this);
         _diskAnalyzerView = new DiskAnalyzerView(this);
+        _appsView = new AppsView(this);
         _repairView = new RepairView();
         _settingsView = new SettingsView(this);
 
@@ -301,6 +304,7 @@ public partial class MainWindow : Window
             case "Gpu": NavGpu.IsChecked = true; break;
             case "Cleanup": NavCleanup.IsChecked = true; break;
             case "Disk": NavDisk.IsChecked = true; break;
+            case "Apps": NavApps.IsChecked = true; break;
             case "Repair": NavRepair.IsChecked = true; break;
             case "Settings": NavSettings.IsChecked = true; break;
         }
@@ -382,6 +386,15 @@ public partial class MainWindow : Window
                 else
                 {
                     _diskAnalyzerView.RefreshDrives();
+                }
+                break;
+
+            case "Apps":
+                PageHost.Content = _appsView;
+                if (!_appsBuilt)
+                {
+                    _appsBuilt = true;
+                    _appsView.InitializeView();
                 }
                 break;
 

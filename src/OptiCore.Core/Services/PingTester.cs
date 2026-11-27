@@ -188,7 +188,19 @@ public static class PingTester
         return results.OrderBy(r => r.Reachable ? 0 : 1).ThenBy(r => r.AvgMs).ToList();
     }
 
-    public static void ApplyDnsServers(string primary, string secondary)
+    private static readonly Dictionary<string, string> DohTemplates = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["1.1.1.1"] = "https://cloudflare-dns.com/dns-query",
+        ["1.0.0.1"] = "https://cloudflare-dns.com/dns-query",
+        ["8.8.8.8"] = "https://dns.google/dns-query",
+        ["8.8.4.4"] = "https://dns.google/dns-query",
+        ["9.9.9.9"] = "https://dns.quad9.net/dns-query",
+        ["149.112.112.112"] = "https://dns.quad9.net/dns-query",
+        ["94.140.14.14"] = "https://dns.adguard-dns.com/dns-query",
+        ["94.140.15.15"] = "https://dns.adguard-dns.com/dns-query"
+    };
+
+    public static void ApplyDnsServers(string primary, string secondary, bool enableDoh = true)
     {
         var adapter = SystemProfiler.ReadActiveAdapter()
             ?? throw new InvalidOperationException("Etkin ağ bağdaştırıcısı bulunamadı.");
@@ -202,8 +214,29 @@ public static class PingTester
         if (res.ExitCode != 0)
             throw new InvalidOperationException($"DNS ayarlanamadı: {res.StdErr}");
 
+        if (enableDoh)
+        {
+            ConfigureDohBestEffort(primary);
+            if (!string.IsNullOrWhiteSpace(secondary))
+                ConfigureDohBestEffort(secondary);
+        }
+
         ProcessRunner.RunSync("ipconfig", "/flushdns", 10000);
-        AppLogger.Info($"DNS değiştirildi ({adapter.Name}): {primary}, {secondary}");
+        AppLogger.Info($"DNS değiştirildi ({adapter.Name}): {primary}, {secondary} (DoH={enableDoh})");
+    }
+
+    private static void ConfigureDohBestEffort(string ip)
+    {
+        if (!DohTemplates.TryGetValue(ip, out var template))
+            return;
+        try
+        {
+            ProcessRunner.RunSync("netsh", $"dns add encryption server={ip} dohtemplate={template} autoupgrade=yes udpfallback=no", 6000);
+        }
+        catch
+        {
+            // Older builds or restricted environments may skip netsh DoH gracefully.
+        }
     }
 
     public static void RevertDnsServers()

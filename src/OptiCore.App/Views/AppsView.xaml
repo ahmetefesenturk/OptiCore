@@ -1,0 +1,118 @@
+<UserControl x:Class="OptiCore.App.Views.AppsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:OptiCore.App.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24">
+        <StackPanel MaxWidth="1120">
+            <DockPanel Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="{DynamicResource Str_AppsTitle}" FontSize="20" FontWeight="Bold" VerticalAlignment="Center"/>
+                    <controls:InfoBubble Tip="Bilgisayarda yüklü uygulamaları, dosyaları silinmiş hayalet kayıtları, Store uygulamalarını ve kaldırılmış programların klasör artıklarını güvenle yönetin."/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Button Content="Store Uygulamalarını Tara" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="ScanStoreBtn_Click"/>
+                    <Button Content="{DynamicResource Str_Refresh}" Style="{StaticResource PrimaryButton}" Click="RefreshAppsBtn_Click"/>
+                </StackPanel>
+            </DockPanel>
+
+            <!-- Search & Kind Filter -->
+            <Border Style="{StaticResource CardBorder}" Padding="12,9" Margin="0,0,0,12">
+                <DockPanel>
+                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="10,0,0,0">
+                        <Button x:Name="FilterAllBtn" Content="Tümü" Style="{StaticResource PrimaryButton}" Padding="10,5" FontSize="12" Margin="0,0,6,0" Tag="All" Click="FilterPill_Click"/>
+                        <Button x:Name="FilterInstalledBtn" Content="Kurulu" Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="12" Margin="0,0,6,0" Tag="Installed" Click="FilterPill_Click"/>
+                        <Button x:Name="FilterGhostBtn" Content="Hayalet Kayıt" Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="12" Margin="0,0,6,0" Tag="Ghost" Click="FilterPill_Click"/>
+                        <Button x:Name="FilterStoreBtn" Content="Store (Appx)" Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="12" Margin="0,0,10,0" Tag="Store" Click="FilterPill_Click"/>
+                        <TextBlock x:Name="AppsCountText" Text="0" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <Grid>
+                        <TextBox x:Name="AppSearchBox" Padding="10,6" TextChanged="AppSearchBox_TextChanged"/>
+                        <TextBlock x:Name="AppSearchPlaceholder"
+                                   Text="Uygulama veya yayıncı ara..."
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   IsHitTestVisible="False"
+                                   VerticalAlignment="Center"
+                                   Margin="11,0,0,0"
+                                   FontSize="12.5"/>
+                    </Grid>
+                </DockPanel>
+            </Border>
+
+            <!-- Installed / Ghost Apps Grid -->
+            <Border Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <DataGrid x:Name="AppsGrid" MaxHeight="330">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Uygulama" Binding="{Binding Name}" Width="220"/>
+                            <DataGridTextColumn Header="Yayıncı" Binding="{Binding Publisher}" Width="145"/>
+                            <DataGridTextColumn Header="Sürüm" Binding="{Binding Version}" Width="85"/>
+                            <DataGridTextColumn Header="Boyut" Binding="{Binding SizeDisplay}" Width="75"/>
+                            <DataGridTextColumn Header="Durum" Binding="{Binding StatusNote}" Width="170"/>
+                            <DataGridTemplateColumn Header="İşlemler" Width="*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button Content="Kaldır" Style="{StaticResource SecondaryButton}" Padding="8,3" Margin="0,0,5,0"
+                                                    Visibility="{Binding CanUninstall, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                                    Tag="{Binding}" Click="UninstallAppBtn_Click"/>
+                                            <Button Content="Hayalet Sil" Style="{StaticResource DangerButton}" Padding="8,3" Margin="0,0,5,0"
+                                                    Visibility="{Binding CanCleanGhost, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                                    Tag="{Binding}" Click="CleanGhostBtn_Click"/>
+                                            <Button Content="Zorla Kaldır" Style="{StaticResource DangerButton}" Padding="8,3" Margin="0,0,5,0"
+                                                    Visibility="{Binding CanForceRemove, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                                    Tag="{Binding}" Click="ForceRemoveBtn_Click"/>
+                                            <Button Content="Artık Ara" Style="{StaticResource SecondaryButton}" Padding="8,3" Margin="0,0,5,0"
+                                                    Tag="{Binding}" Click="SearchAppLeftoversBtn_Click"/>
+                                            <Button Content="Konum" Style="{StaticResource SecondaryButton}" Padding="8,3"
+                                                    Visibility="{Binding HasLocation, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                                    Tag="{Binding}" Click="OpenAppLocationBtn_Click"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </Border>
+
+            <!-- Leftover Folders Section -->
+            <Border Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,10">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="Kaldırılmış Uygulama Klasör Artıkları" FontSize="14.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <controls:InfoBubble Tip="Program Files, ProgramData ve AppData içinde kaldırılmış uygulamalardan kalan sahipsiz klasörleri bulur. Korumalı sistem/üretici klasörlerine dokunulmaz ve silinenler Geri Dönüşüm Kutusuna gider."/>
+                            </StackPanel>
+                            <TextBlock x:Name="LeftoverStatusText" Text="Taramak için 'Artık Klasörleri Tara' butonuna basın"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="0,3,0,0"/>
+                        </StackPanel>
+                        <Button Content="Artık Klasörleri Tara" Style="{StaticResource SecondaryButton}" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center" Click="ScanLeftoversBtn_Click"/>
+                    </DockPanel>
+
+                    <DataGrid x:Name="LeftoversGrid" MaxHeight="240">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Klasör" Binding="{Binding Name}" Width="190"/>
+                            <DataGridTextColumn Header="Konum" Binding="{Binding LocationLabel}" Width="135"/>
+                            <DataGridTextColumn Header="Yol" Binding="{Binding FullPath}" Width="*"/>
+                            <DataGridTextColumn Header="Boyut" Binding="{Binding SizeDisplay}" Width="85"/>
+                            <DataGridTemplateColumn Header="İşlem" Width="135">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button Content="Aç" Style="{StaticResource SecondaryButton}" Padding="8,3" Margin="0,0,6,0"
+                                                    Tag="{Binding FullPath}" Click="OpenLeftoverLocationBtn_Click"/>
+                                            <Button Content="Çöpe Taşı" Style="{StaticResource DangerButton}" Padding="8,3"
+                                                    Tag="{Binding}" Click="RecycleLeftoverBtn_Click"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

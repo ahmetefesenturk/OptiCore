@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Management;
 using System.Net.NetworkInformation;
@@ -17,7 +18,9 @@ public static class SystemProfiler
     {
         var cpu = ReadCpuInfo();
         var gpus = ReadGpus();
-        var (ramTotal, ramSpeed) = ReadRamInfo();
+        var (ramTotal, ramSpeed, ramGen, ramXmp) = ReadRamInfo();
+        var (rebarEnabled, rebarSizeMb) = ReadResizableBar(gpus);
+        var cpuArchNote = AnalyzeCpuArchitecture(cpu.Name, cpu.Cores, cpu.Threads);
         var (osCaption, osBuild) = ReadOsInfo();
         var disks = ReadDisks();
         var adapter = ReadActiveAdapter();
@@ -34,6 +37,11 @@ public static class SystemProfiler
             Gpus = gpus,
             TotalRamBytes = ramTotal,
             RamSpeedMhz = ramSpeed,
+            RamGeneration = ramGen,
+            RamXmpLikelyEnabled = ramXmp,
+            ResizableBarEnabled = rebarEnabled,
+            ResizableBarSizeMb = rebarSizeMb,
+            CpuArchitectureNote = cpuArchNote,
             OsCaption = osCaption,
             OsBuild = osBuild,
             Disks = disks,
@@ -151,10 +159,11 @@ public static class SystemProfiler
         return map;
     }
 
-    private static (long TotalBytes, int SpeedMhz) ReadRamInfo()
+    private static (long TotalBytes, int SpeedMhz, string Generation, bool? XmpLikely) ReadRamInfo()
     {
         long total = 0;
         int speed = 0;
+        int smbiosType = 0;
         try
         {
             using var cs = new ManagementObjectSearcher("SELECT TotalPhysicalMemory FROM Win32_ComputerSystem");
@@ -164,18 +173,126 @@ public static class SystemProfiler
                 break;
             }
 
-            using var mem = new ManagementObjectSearcher("SELECT ConfiguredClockSpeed, Speed FROM Win32_PhysicalMemory");
+            using var mem = new ManagementObjectSearcher("SELECT ConfiguredClockSpeed, Speed, SMBIOSMemoryType FROM Win32_PhysicalMemory");
             foreach (ManagementObject obj in mem.Get())
             {
                 var s = Convert.ToInt32(obj["ConfiguredClockSpeed"] ?? obj["Speed"] ?? 0);
                 if (s > speed) speed = s;
+                var t = Convert.ToInt32(obj["SMBIOSMemoryType"] ?? 0);
+                if (t > 0 && smbiosType == 0) smbiosType = t;
             }
         }
         catch (Exception ex)
         {
             AppLogger.Warn($"RAM bilgisi okunamadı: {ex.Message}");
         }
-        return (total, speed);
+
+        string gen = smbiosType switch
+        {
+            34 => "DDR5",
+            26 => "DDR4",
+            24 => "DDR3",
+            _ => ""
+        };
+
+        bool? xmp = (gen, speed) switch
+        {
+            ("DDR5", > 0) => speed > 4800,
+            ("DDR4", > 0) => speed > 2666,
+            ("DDR3", > 0) => speed > 1600,
+            _ => null
+        };
+
+        return (total, speed, gen, xmp);
+    }
+
+    internal static string AnalyzeCpuArchitecture(string cpuName, int cores, int threads)
+    {
+        if (string.IsNullOrWhiteSpace(cpuName))
+            return "";
+
+        if (cpuName.Contains("7900X3D", StringComparison.OrdinalIgnoreCase)
+            || cpuName.Contains("7950X3D", StringComparison.OrdinalIgnoreCase)
+            || cpuName.Contains("9900X3D", StringComparison.OrdinalIgnoreCase)
+            || cpuName.Contains("9950X3D", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Çift CCD X3D: AMD 3D V-Cache için Dengeli plan + Oyun Modu önerilir.";
+        }
+
+        if (cpuName.Contains("X3D", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Tek CCD 3D V-Cache: Yüksek/Nihai performans planı tam uyumludur.";
+        }
+
+        if (Regex.IsMatch(cpuName, @"Core(\(TM\)|™)?\s+Ultra", RegexOptions.IgnoreCase)
+            || Regex.IsMatch(cpuName, @"\bi[3579]-1[234]\d{2}", RegexOptions.IgnoreCase))
+        {
+            return "Hibrit P+E çekirdek mimarisi (Windows 11 Thread Director aktif).";
+        }
+
+        return "";
+    }
+
+    private static (bool? Enabled, long? BarSizeMb) ReadResizableBar(List<GpuInfo> gpus)
+    {
+        try
+        {
+            if (gpus.Any(g => g.Vendor.Equals("NVIDIA", StringComparison.OrdinalIgnoreCase)))
+            {
+                var smiPath = Path.Combine(Environment.SystemDirectory, "nvidia-smi.exe");
+                if (File.Exists(smiPath))
+                {
+                    var res = ProcessRunner.RunSync(smiPath, "-q -d MEMORY", 3000);
+                    if (res.ExitCode == 0 && !string.IsNullOrWhiteSpace(res.StdOut))
+                    {
+                        var barSection = Regex.Match(res.StdOut, @"BAR1 Memory Usage\s+Total\s*:\s*(\d+)\s*MiB", RegexOptions.IgnoreCase);
+                        if (barSection.Success && long.TryParse(barSection.Groups[1].Value, out var barMb))
+                        {
+                            return (barMb > 256, barMb);
+                        }
+                    }
+                }
+            }
+
+            var discrete = gpus.FirstOrDefault(g =>
+                g.PnpDeviceId.StartsWith("PCI\\", StringComparison.OrdinalIgnoreCase)
+                && (g.Vendor is "AMD" or "Intel" or "NVIDIA"));
+            if (discrete != null)
+            {
+                long maxBarMb = 0;
+                using var allocs = new ManagementObjectSearcher("SELECT Antecedent, Dependent FROM Win32_PnPAllocatedResource");
+                foreach (ManagementObject a in allocs.Get())
+                {
+                    var dep = a["Dependent"]?.ToString() ?? "";
+                    var ant = a["Antecedent"]?.ToString() ?? "";
+                    if (!dep.Contains(discrete.PnpDeviceId.Replace("\\", "\\\\"), StringComparison.OrdinalIgnoreCase)
+                        && !dep.Contains(discrete.PnpDeviceId, StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    if (!ant.Contains("Win32_DeviceMemoryAddress", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    var m = Regex.Match(ant, @"StartingAddress=""(\d+)""");
+                    if (!m.Success) continue;
+                    using var addrSearcher = new ManagementObjectSearcher(
+                        $"SELECT StartingAddress, EndingAddress FROM Win32_DeviceMemoryAddress WHERE StartingAddress={m.Groups[1].Value}");
+                    foreach (ManagementObject addr in addrSearcher.Get())
+                    {
+                        ulong start = Convert.ToUInt64(addr["StartingAddress"] ?? 0);
+                        ulong end = Convert.ToUInt64(addr["EndingAddress"] ?? 0);
+                        if (end > start)
+                        {
+                            long mb = (long)((end - start + 1) / (1024UL * 1024UL));
+                            if (mb > maxBarMb) maxBarMb = mb;
+                        }
+                    }
+                }
+                if (maxBarMb > 0)
+                    return (maxBarMb > 256, maxBarMb);
+            }
+        }
+        catch { }
+
+        return (null, null);
     }
 
     private static (string Caption, string Build) ReadOsInfo()

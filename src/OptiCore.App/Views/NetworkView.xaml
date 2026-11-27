@@ -54,6 +54,9 @@
                             <controls:InfoBubble Tip="DNS sağlayıcılarının alan adı çözümleme hızını ölçer ve tek tıkla en hızlı DNS'i uygular."/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
+                            <CheckBox x:Name="EnableDohCheck" Style="{StaticResource ToggleSwitchStyle}" IsChecked="True"
+                                      Content="Şifreli DNS (DoH)" FontSize="12" Margin="0,0,12,0"
+                                      ToolTip="Windows 11 yerleşik DNS-over-HTTPS şifrelemesini otomatik etkinleştirir."/>
                             <Button Content="DNS Testi" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="RunDnsBenchBtn_Click"/>
                             <Button x:Name="ApplyFastestDnsBtn" Content="En Hızlısını Uygula" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" IsEnabled="False" Click="ApplyFastestDnsBtn_Click"/>
                             <Button Content="Sıfırla" Style="{StaticResource SecondaryButton}" Click="RevertDnsBtn_Click"/>
@@ -81,11 +84,40 @@
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
                             <Button Content="Bufferbloat Testi" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="RunBufferbloatBtn_Click"/>
-                            <Button Content="MTU Bul" Style="{StaticResource SecondaryButton}" Click="FindMtuBtn_Click"/>
+                            <Button Content="MTU Bul" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="FindMtuBtn_Click"/>
+                            <Button x:Name="ApplyMtuBtn" Content="MTU Uygula" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" IsEnabled="False" Click="ApplyMtuBtn_Click"/>
+                            <Button Content="MTU Sıfırla" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="RevertMtuBtn_Click"/>
+                            <Button Content="IPv4 / IPv6 Kontrol" Style="{StaticResource SecondaryButton}" Click="CheckIpStackBtn_Click"/>
                         </StackPanel>
                     </DockPanel>
-                    <TextBlock x:Name="BufferbloatResultText" Text="Bufferbloat: Test bekleniyor" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/>
-                    <TextBlock x:Name="MtuResultText" Text="MTU: Test bekleniyor" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,0"/>
+                    <TextBlock x:Name="BufferbloatResultText" Text="Bufferbloat: Test bekleniyor" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12"/>
+                    <TextBlock x:Name="MtuResultText" Text="MTU: Test bekleniyor" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,0"/>
+                    <TextBlock x:Name="IpStackResultText" Text="IPv4 / IPv6: Kontrol bekleniyor" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Hop / Traceroute Diagnostics -->
+            <Border Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,10">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Hop / Traceroute Teşhisi" FontSize="14.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <controls:InfoBubble Tip="Modem (1. hop), ISS omurgası ve hedef sunucuya kadar her atlamadaki gecikme ile paket kaybını ölçerek sorunun kaynağını bulur."/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
+                            <TextBox x:Name="TraceHostInput" Text="1.1.1.1" Width="170" Margin="0,0,8,0"/>
+                            <Button Content="Rotayı İzle" Style="{StaticResource PrimaryButton}" Click="RunTracerouteBtn_Click"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <DataGrid x:Name="TraceGrid" MaxHeight="185">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Hop" Binding="{Binding Hop}" Width="55"/>
+                            <DataGridTextColumn Header="IP Adresi" Binding="{Binding Address}" Width="165"/>
+                            <DataGridTextColumn Header="Konum / Rol" Binding="{Binding Role}" Width="150"/>
+                            <DataGridTextColumn Header="Ortalama" Binding="{Binding LatencyDisplay}" Width="100"/>
+                            <DataGridTextColumn Header="Kayıp" Binding="{Binding LossDisplay}" Width="*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
                 </StackPanel>
             </Border>
 

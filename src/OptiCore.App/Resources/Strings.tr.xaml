@@ -9,6 +9,7 @@
     <sys:String x:Key="Str_NavGpu">GPU &amp; Oyunlar</sys:String>
     <sys:String x:Key="Str_NavCleanup">Temizlik</sys:String>
     <sys:String x:Key="Str_NavDisk">Disk Analizi</sys:String>
+    <sys:String x:Key="Str_NavApps">Uygulamalar</sys:String>
     <sys:String x:Key="Str_NavRepair">Onarım</sys:String>
     <sys:String x:Key="Str_NavSettings">Ayarlar &amp; Geri Al</sys:String>
 
@@ -20,8 +21,8 @@
     <sys:String x:Key="Str_Ok">Tamam</sys:String>
     <sys:String x:Key="Str_Yes">Evet</sys:String>
     <sys:String x:Key="Str_No">Hayır</sys:String>
-    <sys:String x:Key="Str_AdminBadge">Yönetici • v2.2</sys:String>
-    <sys:String x:Key="Str_LimitedBadge">Sınırlı Yetki • v2.2</sys:String>
+    <sys:String x:Key="Str_AdminBadge">Yönetici • v2.3</sys:String>
+    <sys:String x:Key="Str_LimitedBadge">Sınırlı Yetki • v2.3</sys:String>
 
     <!-- Overview -->
     <sys:String x:Key="Str_OverviewTitle">Genel Bakış</sys:String>
@@ -53,6 +54,7 @@
     <sys:String x:Key="Str_CleanupTitle">Temizlik</sys:String>
     <sys:String x:Key="Str_DiskTitle">Disk Analizi</sys:String>
     <sys:String x:Key="Str_ScanAllDrives">Tüm Diskleri Tara</sys:String>
+    <sys:String x:Key="Str_AppsTitle">Uygulamalar &amp; Artık Temizliği</sys:String>
     <sys:String x:Key="Str_RepairTitle">Onarım</sys:String>
 
     <!-- Settings -->
@@ -72,6 +74,7 @@
     <sys:String x:Key="Str_OpenLogFile">Günlük Dosyası</sys:String>
     <sys:String x:Key="Str_ExportProfile">Profili Dışa Aktar</sys:String>
     <sys:String x:Key="Str_ImportProfile">Profili İçe Aktar</sys:String>
+    <sys:String x:Key="Str_CreateGameShortcut">Masaüstü Oyun Kısayolu</sys:String>
     <sys:String x:Key="Str_RuntimeUpdates">Runtime &amp; Güncellemeler</sys:String>
     <sys:String x:Key="Str_BackupList">Değiştirilen Ayarlar (Yedek Listesi)</sys:String>
 

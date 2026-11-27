@@ -20,31 +20,36 @@ public partial class TweakCardControl : UserControl
         InitializeComponent();
         Tweak = tweak;
 
-        TitleText.Text = tweak.Title;
-        HelpBubble.Tip = string.IsNullOrWhiteSpace(tweak.WarningNote)
-            ? tweak.Description
-            : $"{tweak.Description}\n\nNot: {tweak.WarningNote}";
-
         RebootBadge.Visibility = tweak.RequiresReboot ? Visibility.Visible : Visibility.Collapsed;
+        ApplyLocalization();
+        LocalizationManager.LanguageChanged += _ => ApplyLocalization();
 
         switch (tweak.Risk)
         {
             case TweakRisk.Guvenli:
                 RiskBadge.Background = new SolidColorBrush(Color.FromRgb(16, 56, 44));
-                RiskText.Text = "Güvenli";
                 RiskText.Foreground = new SolidColorBrush(Color.FromRgb(52, 211, 153));
                 break;
             case TweakRisk.Orta:
                 RiskBadge.Background = new SolidColorBrush(Color.FromRgb(62, 40, 15));
-                RiskText.Text = "Orta";
                 RiskText.Foreground = new SolidColorBrush(Color.FromRgb(251, 191, 36));
                 break;
             case TweakRisk.Gelismis:
                 RiskBadge.Background = new SolidColorBrush(Color.FromRgb(62, 22, 26));
-                RiskText.Text = "Gelişmiş";
                 RiskText.Foreground = new SolidColorBrush(Color.FromRgb(248, 113, 113));
                 break;
         }
+    }
+
+    private void ApplyLocalization()
+    {
+        var (title, desc) = TweakLocalizer.GetLocalizedText(Tweak);
+        TitleText.Text = title;
+        HelpBubble.Tip = string.IsNullOrWhiteSpace(Tweak.WarningNote)
+            ? desc
+            : $"{desc}\n\nNot: {Tweak.WarningNote}";
+        RiskText.Text = TweakLocalizer.GetRiskLabel(Tweak.Risk);
+        RebootText.Text = LocalizationManager.IsEnglish ? "Reboot" : "Yeniden Başlatma";
     }
 
     public async Task RefreshStateAsync()

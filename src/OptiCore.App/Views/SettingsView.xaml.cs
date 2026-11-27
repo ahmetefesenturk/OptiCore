@@ -293,4 +293,17 @@ public partial class SettingsView : UserControl
     }
 
     private void RefreshBackupsBtn_Click(object sender, RoutedEventArgs e) => RefreshBackups();
+
+    private void CreateShortcutBtn_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var path = ShortcutHelper.CreatePreGameDesktopShortcut();
+            DialogService.Toast($"Masaüstü kısayolu oluşturuldu: {Path.GetFileName(path)}", ToastKind.Success);
+        }
+        catch (Exception ex)
+        {
+            DialogService.ShowError("Kısayol Oluşturulamadı", ex.Message);
+        }
+    }
 }

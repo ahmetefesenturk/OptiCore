@@ -26,7 +26,10 @@ internal static class Program
             total++;
             var profile = SystemProfiler.Collect();
             Console.WriteLine($"[1] CPU: {profile.CpuName} ({profile.CpuVendor}, {profile.CpuCores}C/{profile.CpuThreads}T, {profile.CpuMaxClockMhz} MHz)");
-            Console.WriteLine($"    IsLaptop: {profile.IsLaptop}, RAM: {profile.TotalRamDisplay} ({profile.RamSpeedMhz} MHz)");
+            if (!string.IsNullOrEmpty(profile.CpuArchitectureNote))
+                Console.WriteLine($"    CPU Arch: {profile.CpuArchitectureNote}");
+            Console.WriteLine($"    IsLaptop: {profile.IsLaptop}, RAM: {profile.TotalRamDisplay} ({profile.RamGeneration} {profile.RamSpeedMhz} MHz, XMP={profile.RamXmpLikelyEnabled})");
+            Console.WriteLine($"    ReBAR: Enabled={profile.ResizableBarEnabled} ({profile.ResizableBarSizeMb} MB)");
             Console.WriteLine($"    OS: {profile.OsCaption} (Build {profile.OsBuild})");
             Console.WriteLine($"    PowerPlan: {profile.ActivePowerPlanName} ({profile.ActivePowerPlanGuid})");
             Console.WriteLine($"    SystemDriveIsSsd: {profile.SystemDriveIsSsd}");
@@ -43,8 +46,8 @@ internal static class Program
             // 2. GetState() for every tweak
             total++;
             Console.WriteLine($"\n[2] --- Tweak Durumları ({TweakCatalog.All.Count} ayar) ---");
-            if (TweakCatalog.All.Count < 48)
-                throw new InvalidOperationException($"Beklenen en az 48 ayar yerine {TweakCatalog.All.Count} bulundu.");
+            if (TweakCatalog.All.Count < 50)
+                throw new InvalidOperationException($"Beklenen en az 50 ayar yerine {TweakCatalog.All.Count} bulundu.");
             foreach (var tweak in TweakCatalog.All)
             {
                 var applicable = tweak.Applicable(profile);
@@ -151,11 +154,13 @@ internal static class Program
                 throw new InvalidOperationException("StatusService boş kontrol listesi döndürdü.");
             passed++;
 
-            // 14. NetworkDiagnostics (MTU)
+            // 14. NetworkDiagnostics (MTU + IPv4/IPv6)
             total++;
-            Console.WriteLine("\n[14] --- MTU Testi (1.1.1.1) ---");
+            Console.WriteLine("\n[14] --- MTU & IPv4/IPv6 Sağlık Testi ---");
             var mtu = await NetworkDiagnostics.FindOptimalMtuAsync();
             Console.WriteLine($"  {mtu.SummaryText}");
+            var ipHealth = await NetworkDiagnostics.CheckIpStackHealthAsync();
+            Console.WriteLine($"  {ipHealth.SummaryText}");
             passed++;
 
             // 15. RuntimeCheckService & Repair tool presence
@@ -238,6 +243,13 @@ internal static class Program
                 foreach (var child in dlScan.RootNode.Children.Take(3))
                     Console.WriteLine($"    {child.Name} [{child.TypeLabel}] — {child.SizeDisplay} ({child.PercentDisplay})");
             }
+            passed++;
+
+            // 21. AppUninstallerService (Salt okunur kurulu + hayalet kayıt taraması)
+            total++;
+            Console.WriteLine("\n[21] --- Uygulama & Hayalet Kayıt Tarama ---");
+            var installedApps = AppUninstallerService.ScanInstalledAndGhostApps();
+            Console.WriteLine($"  Toplam kayıt: {installedApps.Count} (Kurulu: {installedApps.Count(a => a.Kind == AppEntryKind.Installed)}, Hayalet: {installedApps.Count(a => a.Kind == AppEntryKind.GhostRegistry)}, Korumalı: {installedApps.Count(a => a.IsProtected)})");
             passed++;
 
             Console.WriteLine($"\nSelfTest başarıyla tamamlandı: {passed}/{total} kontrol geçti.");

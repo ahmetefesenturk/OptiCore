@@ -26,6 +26,8 @@
 
                 <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button x:Name="ExportProofBtn" Content="Öncesi / Sonrası Rapor" Style="{StaticResource SecondaryButton}"
+                                Padding="12,9" Margin="0,0,8,0" Visibility="Collapsed" Click="ExportProofBtn_Click"/>
                         <Button x:Name="GameSessionBtn" Style="{StaticResource SecondaryButton}" Padding="14,9" Click="GameSessionBtn_Click">
                             <TextBlock x:Name="GameSessionBtnText" Text="{DynamicResource Str_PreGamePrep}" FontWeight="SemiBold"/>
                         </Button>

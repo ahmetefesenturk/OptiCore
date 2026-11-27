@@ -2,10 +2,12 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using Microsoft.Win32;
 using OptiCore.App.Infrastructure;
 using OptiCore.Core.Infrastructure;
 using OptiCore.Core.Models;
@@ -19,6 +21,8 @@ public partial class OverviewView : UserControl
     private readonly MainWindow _host;
     private bool _isRefreshingChecklist;
     private DateTime _lastChecklistUtc = DateTime.MinValue;
+    private SystemProofSnapshot? _lastBeforeSnapshot;
+    private SystemProofSnapshot? _lastAfterSnapshot;
 
     public sealed class ChecklistRow
     {
@@ -86,17 +90,29 @@ public partial class OverviewView : UserControl
         SystemBadgeText.Text = profile.IsLaptop ? "Laptop" : "Masaüstü";
 
         HwCpuName.Text = profile.CpuName;
-        HwCpuMeta.Text = $"{profile.CpuCores} Çekirdek / {profile.CpuThreads} İzlek • {profile.CpuMaxClockMhz} MHz";
+        var cpuBase = $"{profile.CpuCores} Çekirdek / {profile.CpuThreads} İzlek • {profile.CpuMaxClockMhz} MHz";
+        HwCpuMeta.Text = string.IsNullOrEmpty(profile.CpuArchitectureNote)
+            ? cpuBase
+            : $"{cpuBase}\n{profile.CpuArchitectureNote}";
 
         var primaryGpu = profile.Gpus.OrderByDescending(g => g.VramBytes).FirstOrDefault();
         var disp = DisplayInfoService.GetDisplayInfo();
         HwGpuName.Text = primaryGpu?.Name ?? "Bulunamadı";
+        var rebarPart = profile.ResizableBarEnabled.HasValue
+            ? $" • ReBAR: {(profile.ResizableBarEnabled.Value ? "Açık" : "Kapalı")}"
+            : "";
         HwGpuMeta.Text = primaryGpu != null
-            ? $"VRAM: {primaryGpu.VramDisplay} • {(disp.Width > 0 ? $"{disp.Width}x{disp.Height} {disp.CurrentHz}Hz" : primaryGpu.DriverVersion)}"
+            ? $"VRAM: {primaryGpu.VramDisplay} • {(disp.Width > 0 ? $"{disp.Width}x{disp.Height} {disp.CurrentHz}Hz" : primaryGpu.DriverVersion)}{rebarPart}"
             : "-";
 
         HwRamName.Text = profile.TotalRamDisplay;
-        HwRamMeta.Text = profile.RamSpeedMhz > 0 ? $"{profile.RamSpeedMhz} MHz" : "Fiziksel Bellek";
+        var genPrefix = string.IsNullOrEmpty(profile.RamGeneration) ? "" : $"{profile.RamGeneration} • ";
+        var xmpPart = profile.RamXmpLikelyEnabled.HasValue
+            ? (profile.RamXmpLikelyEnabled.Value ? " (XMP/EXPO Aktif)" : " (XMP/EXPO Kapalı?)")
+            : "";
+        HwRamMeta.Text = profile.RamSpeedMhz > 0
+            ? $"{genPrefix}{profile.RamSpeedMhz} MHz{xmpPart}"
+            : "Fiziksel Bellek";
 
         var firstDisk = profile.Disks.FirstOrDefault();
         HwDiskName.Text = firstDisk?.FriendlyName ?? "Sistem Diski";
@@ -209,24 +225,96 @@ public partial class OverviewView : UserControl
 
     private async void OneClickBtn_Click(object sender, RoutedEventArgs e)
     {
+        OneClickPreview? preview = null;
+        await _host.RunBusyAsync("Uygulanacak adımlar analiz ediliyor...", _ =>
+        {
+            preview = OneClickOptimizer.Preview(_host.Profile);
+            return Task.CompletedTask;
+        });
+        if (preview == null) return;
+
+        var previewMsg = new StringBuilder();
+        previewMsg.AppendLine($"Uygulanacak yeni ayar: {preview.PendingTweaks.Count} (Zaten hazır: {preview.AlreadyAppliedCount})");
+        if (preview.PendingTweaks.Count > 0)
+        {
+            previewMsg.AppendLine();
+            foreach (var t in preview.PendingTweaks.Take(10))
+                previewMsg.AppendLine($"• {t.Title} [{t.Risk}]");
+            if (preview.PendingTweaks.Count > 10)
+                previewMsg.AppendLine($"• ... ve {preview.PendingTweaks.Count - 10} ayar daha");
+        }
+        previewMsg.AppendLine();
+        previewMsg.AppendLine("Ek adımlar:");
+        foreach (var ex in preview.ExtraActions)
+            previewMsg.AppendLine($"• {ex}");
+        previewMsg.AppendLine();
+        previewMsg.Append("Devam edilsin mi?");
+
+        if (!DialogService.Confirm("Tek Tıkla Optimizasyon Önizlemesi", previewMsg.ToString()))
+            return;
+
+        _lastBeforeSnapshot = await Task.Run(() => BenchmarkSnapshotService.CaptureAsync(_host.Profile));
+
         var summary = await _host.RunOneClickWithProgressAsync();
         if (summary == null) return;
 
         await RefreshChecklistAsync(force: true);
 
+        if (!summary.Cancelled)
+        {
+            _lastAfterSnapshot = await Task.Run(() => BenchmarkSnapshotService.CaptureAsync(_host.Profile));
+            ExportProofBtn.Visibility = Visibility.Visible;
+        }
+
         if (!summary.Cancelled && summary.RebootRequiredTitles.Count > 0)
         {
+            var reportSummary = _lastBeforeSnapshot != null && _lastAfterSnapshot != null
+                ? "\n\n" + BenchmarkSnapshotService.FormatComparisonReport(_lastBeforeSnapshot, _lastAfterSnapshot)
+                : "";
             if (DialogService.Confirm(
                 "Optimizasyon Tamamlandı",
                 $"Optimizasyon tamamlandı ({summary.AppliedTweaksCount} ayar uygulandı, {summary.MemoryResult.FreedMb:F0} MB RAM açıldı).\n\n"
-                + $"Yeniden başlatma gerektiren ayarlar:\n• {string.Join("\n• ", summary.RebootRequiredTitles)}\n\nBilgisayarı şimdi yeniden başlatmak ister misiniz?"))
+                + $"Yeniden başlatma gerektiren ayarlar:\n• {string.Join("\n• ", summary.RebootRequiredTitles)}"
+                + $"{reportSummary}\n\nBilgisayarı şimdi yeniden başlatmak ister misiniz?"))
             {
                 RestartComputer();
             }
         }
+        else if (!summary.Cancelled && _lastBeforeSnapshot != null && _lastAfterSnapshot != null)
+        {
+            DialogService.ShowSuccess(
+                "Optimizasyon Kanıt Raporu",
+                BenchmarkSnapshotService.FormatComparisonReport(_lastBeforeSnapshot, _lastAfterSnapshot));
+        }
         else if (!summary.Cancelled)
         {
             DialogService.Toast($"Optimizasyon tamamlandı ({summary.AppliedTweaksCount} ayar, {summary.MemoryResult.FreedMb:F0} MB RAM).", ToastKind.Success);
+        }
+    }
+
+    private void ExportProofBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (_lastBeforeSnapshot == null || _lastAfterSnapshot == null) return;
+        var dlg = new SaveFileDialog
+        {
+            Title = "Öncesi / Sonrası Raporu Kaydet",
+            Filter = "HTML Rapor (*.html)|*.html|Metin Raporu (*.txt)|*.txt",
+            FileName = $"OptiCore-Rapor-{DateTime.Now:yyyyMMdd-HHmm}.html"
+        };
+        if (dlg.ShowDialog() != true) return;
+
+        try
+        {
+            if (dlg.FileName.EndsWith(".txt", StringComparison.OrdinalIgnoreCase))
+                File.WriteAllText(dlg.FileName, BenchmarkSnapshotService.FormatComparisonReport(_lastBeforeSnapshot, _lastAfterSnapshot), Encoding.UTF8);
+            else
+                BenchmarkSnapshotService.ExportHtmlReport(dlg.FileName, _lastBeforeSnapshot, _lastAfterSnapshot);
+
+            DialogService.Toast("Öncesi / Sonrası raporu kaydedildi.", ToastKind.Success);
+        }
+        catch (Exception ex)
+        {
+            DialogService.ShowError("Rapor Kaydedilemedi", ex.Message);
         }
     }
 

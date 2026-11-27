@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
@@ -14,6 +15,22 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        if (e.Args.Any(a => a.Equals("--prep-game", StringComparison.OrdinalIgnoreCase)))
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            try
+            {
+                AppLogger.Info("Headless oyun öncesi hazırlık (--prep-game) başlatıldı.");
+                GameBoostService.PrepareForGaming();
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error("Headless --prep-game hatası", ex);
+            }
+            Shutdown(0);
+            return;
+        }
+
         var s = SettingsStore.Load();
         ThemeManager.ApplyTheme(s.Theme, persist: false);
         LocalizationManager.ApplyLanguage(s.Language, persist: false);
@@ -25,6 +42,10 @@ public partial class App : Application
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
 
         AppLogger.Info("OptiCore başlatıldı.");
+
+        var mainWindow = new MainWindow();
+        MainWindow = mainWindow;
+        mainWindow.Show();
     }
 
     protected override void OnExit(ExitEventArgs e)
