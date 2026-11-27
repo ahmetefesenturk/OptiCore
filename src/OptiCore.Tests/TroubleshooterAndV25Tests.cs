@@ -187,4 +187,20 @@ public sealed class TroubleshooterAndV25Tests
         Assert.True(reverted);
         Assert.Empty(BackupStore.GetBackupsForTweak("pc-widgets-search-off"));
     }
+
+    [Fact]
+    public void PingTester_IsBuiltInWindows11DohServer_ProtectsFactoryTemplates()
+    {
+        Assert.True(PingTester.IsBuiltInWindows11DohServer("1.1.1.1"));
+        Assert.True(PingTester.IsBuiltInWindows11DohServer("1.0.0.1"));
+        Assert.True(PingTester.IsBuiltInWindows11DohServer("8.8.8.8"));
+        Assert.True(PingTester.IsBuiltInWindows11DohServer("8.8.4.4"));
+        Assert.True(PingTester.IsBuiltInWindows11DohServer("9.9.9.9"));
+        Assert.True(PingTester.IsBuiltInWindows11DohServer("2606:4700:4700::1111"));
+        Assert.True(PingTester.IsBuiltInWindows11DohServer("2001:4860:4860::8888"));
+
+        Assert.False(PingTester.IsBuiltInWindows11DohServer("94.140.14.14"));
+        Assert.False(PingTester.IsBuiltInWindows11DohServer("94.140.15.15"));
+        Assert.False(PingTester.IsBuiltInWindows11DohServer("192.168.1.1"));
+    }
 }

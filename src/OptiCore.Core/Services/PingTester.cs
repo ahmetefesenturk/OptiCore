@@ -301,16 +301,35 @@ public static class PingTester
         }
     }
 
+    private static readonly HashSet<string> BuiltInWindows11DohIps = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "1.1.1.1", "1.0.0.1", "2606:4700:4700::1111", "2606:4700:4700::1001",
+        "8.8.8.8", "8.8.4.4", "2001:4860:4860::8888", "2001:4860:4860::8844",
+        "9.9.9.9", "149.112.112.112", "2620:fe::fe", "2620:fe::9"
+    };
+
+    internal static bool IsBuiltInWindows11DohServer(string ip)
+        => !string.IsNullOrWhiteSpace(ip) && BuiltInWindows11DohIps.Contains(ip.Trim());
+
     private static void DeleteDohBestEffort(string ip)
     {
         if (string.IsNullOrWhiteSpace(ip)) return;
         try
         {
-            var escapedIp = ip.Replace("'", "''");
-            // Built-in Windows 11 DoH providers reject removal, so reset AutoUpgrade to false if removal fails.
-            var ps = $"try {{ Remove-DnsClientDohServerAddress -ServerAddress '{escapedIp}' -Confirm:$false -ErrorAction Stop }} " +
-                     $"catch {{ Set-DnsClientDohServerAddress -ServerAddress '{escapedIp}' -AutoUpgrade $false -ErrorAction SilentlyContinue }}";
-            ProcessRunner.RunPowerShellSync(ps, 6000);
+            var escapedIp = ip.Trim().Replace("'", "''");
+            if (IsBuiltInWindows11DohServer(ip))
+            {
+                // Built-in Windows 11 DoH providers must never be removed; only reset AutoUpgrade back to false.
+                ProcessRunner.RunPowerShellSync(
+                    $"Set-DnsClientDohServerAddress -ServerAddress '{escapedIp}' -AutoUpgrade $false -AllowFallbackToUdp $false -ErrorAction SilentlyContinue",
+                    6000);
+            }
+            else
+            {
+                ProcessRunner.RunPowerShellSync(
+                    $"Remove-DnsClientDohServerAddress -ServerAddress '{escapedIp}' -Confirm:$false -ErrorAction SilentlyContinue",
+                    6000);
+            }
         }
         catch
         {
