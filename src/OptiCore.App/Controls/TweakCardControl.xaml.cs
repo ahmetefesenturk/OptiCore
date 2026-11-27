@@ -10,6 +10,7 @@ namespace OptiCore.App.Controls;
 public partial class TweakCardControl : UserControl
 {
     public ITweak Tweak { get; }
+    public bool IsApplied => ToggleSwitch.IsChecked == true;
     private bool _suppressClick;
     public event Action? StateChanged;
 

@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Xml.Linq;
 using Microsoft.Win32;
 using OptiCore.Core.Infrastructure;
 
@@ -26,7 +28,7 @@ public sealed record GpuSampleResult(
     double TotalGpuPercent,
     List<GpuProcessUsage> Processes);
 
-public sealed record GameSuggestion(string Name, string ExePath);
+public sealed record GameSuggestion(string Name, string ExePath, string Platform = "Steam");
 
 public static class GpuMonitor
 {
@@ -251,7 +253,7 @@ public static class GpuMonitor
 
                         foreach (var exe in exes)
                         {
-                            suggestions.Add(new GameSuggestion(Path.GetFileName(gameDir), exe));
+                            suggestions.Add(new GameSuggestion(Path.GetFileName(gameDir), exe, "Steam"));
                         }
                     }
                     catch { }
@@ -260,5 +262,234 @@ public static class GpuMonitor
         }
         catch { }
         return suggestions.DistinctBy(s => s.ExePath, StringComparer.OrdinalIgnoreCase).Take(40).ToList();
+    }
+
+    public static List<GameSuggestion> DetectEpicGames()
+    {
+        var manifestsDir = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+            "Epic", "EpicGamesLauncher", "Data", "Manifests");
+        return ParseEpicManifestDirectory(manifestsDir);
+    }
+
+    internal static List<GameSuggestion> ParseEpicManifestDirectory(string manifestDir)
+    {
+        var suggestions = new List<GameSuggestion>();
+        if (string.IsNullOrWhiteSpace(manifestDir) || !Directory.Exists(manifestDir))
+            return suggestions;
+
+        try
+        {
+            foreach (var itemFile in Directory.EnumerateFiles(manifestDir, "*.item"))
+            {
+                try
+                {
+                    using var doc = JsonDocument.Parse(File.ReadAllText(itemFile));
+                    var root = doc.RootElement;
+
+                    if (root.TryGetProperty("bIsIncompleteInstall", out var incProp)
+                        && incProp.ValueKind == JsonValueKind.True)
+                        continue;
+
+                    var displayName = root.TryGetProperty("DisplayName", out var dn) ? dn.GetString() : null;
+                    var installLocation = root.TryGetProperty("InstallLocation", out var il) ? il.GetString() : null;
+                    var launchExe = root.TryGetProperty("LaunchExecutable", out var le) ? le.GetString() : null;
+
+                    if (string.IsNullOrWhiteSpace(installLocation) || string.IsNullOrWhiteSpace(launchExe))
+                        continue;
+
+                    if (root.TryGetProperty("AppCategories", out var cats) && cats.ValueKind == JsonValueKind.Array)
+                    {
+                        bool isEngine = cats.EnumerateArray().Any(c =>
+                            c.GetString()?.Contains("engines", StringComparison.OrdinalIgnoreCase) == true);
+                        if (isEngine) continue;
+                    }
+
+                    var fullExe = Path.GetFullPath(Path.Combine(installLocation, launchExe.Replace('/', Path.DirectorySeparatorChar)));
+                    if (!File.Exists(fullExe) || IsIgnoredGameExe(fullExe))
+                        continue;
+
+                    var name = string.IsNullOrWhiteSpace(displayName)
+                        ? Path.GetFileNameWithoutExtension(fullExe)
+                        : displayName.Trim();
+                    suggestions.Add(new GameSuggestion(name, fullExe, "Epic Games"));
+                }
+                catch { }
+            }
+        }
+        catch { }
+
+        return suggestions.DistinctBy(s => s.ExePath, StringComparer.OrdinalIgnoreCase).Take(40).ToList();
+    }
+
+    public static List<GameSuggestion> DetectRiotGames()
+    {
+        var jsonPath = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+            "Riot Games", "RiotClientInstalls.json");
+        if (!File.Exists(jsonPath))
+            return new List<GameSuggestion>();
+
+        try
+        {
+            return ParseRiotInstallsJson(File.ReadAllText(jsonPath));
+        }
+        catch
+        {
+            return new List<GameSuggestion>();
+        }
+    }
+
+    internal static List<GameSuggestion> ParseRiotInstallsJson(string json)
+    {
+        var suggestions = new List<GameSuggestion>();
+        if (string.IsNullOrWhiteSpace(json))
+            return suggestions;
+
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (!doc.RootElement.TryGetProperty("associated_client", out var assoc) || assoc.ValueKind != JsonValueKind.Object)
+                return suggestions;
+
+            foreach (var prop in assoc.EnumerateObject())
+            {
+                var installDir = prop.Name.Replace('/', Path.DirectorySeparatorChar).TrimEnd(Path.DirectorySeparatorChar);
+                if (!Directory.Exists(installDir))
+                    continue;
+
+                var candidate = ResolveRiotGameExecutable(installDir);
+                if (candidate != null)
+                    suggestions.Add(new GameSuggestion(candidate.Value.Name, candidate.Value.ExePath, "Riot Games"));
+            }
+        }
+        catch { }
+
+        return suggestions.DistinctBy(s => s.ExePath, StringComparer.OrdinalIgnoreCase).Take(20).ToList();
+    }
+
+    private static (string Name, string ExePath)? ResolveRiotGameExecutable(string installDir)
+    {
+        var lolExe = Path.Combine(installDir, "Game", "League of Legends.exe");
+        if (File.Exists(lolExe))
+            return ("League of Legends", lolExe);
+
+        var valExe = Path.Combine(installDir, "ShooterGame", "Binaries", "Win64", "VALORANT-Win64-Shipping.exe");
+        if (File.Exists(valExe))
+            return ("VALORANT", valExe);
+
+        var lorExe = Path.Combine(installDir, "LoR.exe");
+        if (File.Exists(lorExe))
+            return ("Legends of Runeterra", lorExe);
+
+        try
+        {
+            var fallback = Directory.EnumerateFiles(installDir, "*.exe", SearchOption.AllDirectories)
+                .FirstOrDefault(e => !IsIgnoredGameExe(e)
+                    && !Path.GetFileName(e).Contains("RiotClient", StringComparison.OrdinalIgnoreCase));
+            if (fallback != null)
+            {
+                var folderName = Path.GetFileName(installDir);
+                var name = folderName.Equals("live", StringComparison.OrdinalIgnoreCase)
+                    ? Path.GetFileName(Path.GetDirectoryName(installDir) ?? installDir)
+                    : folderName;
+                return (name, fallback);
+            }
+        }
+        catch { }
+
+        return null;
+    }
+
+    public static List<GameSuggestion> DetectXboxGames()
+    {
+        var suggestions = new List<GameSuggestion>();
+        try
+        {
+            foreach (var drive in DriveInfo.GetDrives())
+            {
+                try
+                {
+                    if (!drive.IsReady || drive.DriveType is not (DriveType.Fixed or DriveType.Removable))
+                        continue;
+
+                    var xboxRoot = Path.Combine(drive.Name, "XboxGames");
+                    if (!Directory.Exists(xboxRoot))
+                        continue;
+
+                    foreach (var gameDir in Directory.EnumerateDirectories(xboxRoot))
+                    {
+                        var folderName = Path.GetFileName(gameDir);
+                        if (folderName.Equals("GameSave", StringComparison.OrdinalIgnoreCase))
+                            continue;
+
+                        var contentDir = Path.Combine(gameDir, "Content");
+                        var searchDir = Directory.Exists(contentDir) ? contentDir : gameDir;
+
+                        var foundExe = TryReadXboxGameConfigExe(searchDir);
+                        if (foundExe == null)
+                        {
+                            foundExe = Directory.EnumerateFiles(searchDir, "*.exe", SearchOption.TopDirectoryOnly)
+                                .FirstOrDefault(e => !IsIgnoredGameExe(e)
+                                    && !Path.GetFileNameWithoutExtension(e).Equals("gamelaunchhelper", StringComparison.OrdinalIgnoreCase));
+                        }
+
+                        if (!string.IsNullOrEmpty(foundExe) && File.Exists(foundExe))
+                            suggestions.Add(new GameSuggestion(folderName, foundExe, "Xbox / GamePass"));
+                    }
+                }
+                catch { }
+            }
+        }
+        catch { }
+
+        return suggestions.DistinctBy(s => s.ExePath, StringComparer.OrdinalIgnoreCase).Take(40).ToList();
+    }
+
+    private static string? TryReadXboxGameConfigExe(string contentDir)
+    {
+        try
+        {
+            var cfg = Path.Combine(contentDir, "MicrosoftGame.config");
+            if (!File.Exists(cfg)) return null;
+            var xdoc = XDocument.Load(cfg);
+            var exeName = xdoc.Descendants("Executable")
+                .Select(el => el.Attribute("Name")?.Value)
+                .FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
+            if (string.IsNullOrWhiteSpace(exeName)) return null;
+            var candidate = Path.Combine(contentDir, exeName);
+            return File.Exists(candidate) ? candidate : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    public static List<GameSuggestion> DetectAllInstalledGames()
+    {
+        var all = new List<GameSuggestion>();
+        all.AddRange(DetectSteamGames());
+        all.AddRange(DetectEpicGames());
+        all.AddRange(DetectRiotGames());
+        all.AddRange(DetectXboxGames());
+
+        return all
+            .DistinctBy(s => s.ExePath, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(s => s.Platform, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
+            .Take(100)
+            .ToList();
+    }
+
+    private static bool IsIgnoredGameExe(string exePath)
+    {
+        var f = Path.GetFileNameWithoutExtension(exePath);
+        return f.Contains("unins", StringComparison.OrdinalIgnoreCase)
+            || f.Contains("crash", StringComparison.OrdinalIgnoreCase)
+            || f.Contains("redist", StringComparison.OrdinalIgnoreCase)
+            || f.Contains("setup", StringComparison.OrdinalIgnoreCase)
+            || f.Equals("UnityCrashHandler64", StringComparison.OrdinalIgnoreCase)
+            || f.Equals("UnityCrashHandler32", StringComparison.OrdinalIgnoreCase);
     }
 }

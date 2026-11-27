@@ -21,6 +21,7 @@ public partial class PcTweaksView : UserControl
     {
         InitializeComponent();
         _host = host;
+        FilterBar.FilterChanged += ApplyFilter;
     }
 
     public void BuildCards()
@@ -32,6 +33,7 @@ public partial class PcTweaksView : UserControl
         foreach (var t in TweakCatalog.ForCategory(TweakCategory.Pc, _host.Profile))
         {
             var card = new TweakCardControl(t);
+            card.StateChanged += ApplyFilter;
             _cards.Add(card);
             PcTweaksPanel.Children.Add(card);
         }
@@ -39,9 +41,21 @@ public partial class PcTweaksView : UserControl
         foreach (var t in TweakCatalog.ForCategory(TweakCategory.Privacy, _host.Profile))
         {
             var card = new TweakCardControl(t);
+            card.StateChanged += ApplyFilter;
             _cards.Add(card);
             PrivacyTweaksPanel.Children.Add(card);
         }
+
+        ApplyFilter();
+    }
+
+    private void ApplyFilter()
+    {
+        FilterBar.ApplyFilter(_cards);
+        PcSectionHeader.Visibility = PcTweaksPanel.Children.OfType<UIElement>().Any(c => c.Visibility == Visibility.Visible)
+            ? Visibility.Visible : Visibility.Collapsed;
+        PrivacySectionHeader.Visibility = PrivacyTweaksPanel.Children.OfType<UIElement>().Any(c => c.Visibility == Visibility.Visible)
+            ? Visibility.Visible : Visibility.Collapsed;
     }
 
     public void RefreshStates()
@@ -52,6 +66,7 @@ public partial class PcTweaksView : UserControl
     public async Task RefreshStatesAsync()
     {
         await Task.WhenAll(_cards.Select(c => c.RefreshStateAsync()));
+        ApplyFilter();
         await RefreshHealthCardAsync();
     }
 

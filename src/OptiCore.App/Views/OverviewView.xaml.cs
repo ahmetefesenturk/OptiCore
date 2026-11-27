@@ -115,12 +115,32 @@ public partial class OverviewView : UserControl
     public void UpdateLiveMetrics(double cpuPct, MemoryStatusSnapshot mem, double? gpuPct, double? pingMs, ThermalSnapshot? thermal = null)
     {
         LiveCpuText.Text = $"{cpuPct:F0}%";
+        CpuSparkline.AddSample(cpuPct);
+
+        if (thermal?.CpuTempC is double cpuTemp)
+        {
+            LiveCpuTempText.Text = cpuTemp >= 90.0 ? $"{cpuTemp:F0}°C Isınma!" : $"{cpuTemp:F0}°C";
+            LiveCpuTempText.Foreground = new SolidColorBrush(cpuTemp >= 90.0
+                ? Color.FromRgb(239, 68, 68)
+                : (cpuTemp >= 80.0 ? Color.FromRgb(245, 158, 11) : Color.FromRgb(141, 150, 168)));
+            var srcPart = string.IsNullOrEmpty(thermal.CpuSource) ? "" : $" ({thermal.CpuSource})";
+            LiveCpuCard.ToolTip = $"CPU Sıcaklığı: {cpuTemp:F1}°C{srcPart}";
+        }
+        else
+        {
+            LiveCpuTempText.Text = "";
+        }
+
         LiveRamText.Text = $"{mem.UsedPercent}%";
         LiveRamDetailText.Text = $"{mem.UsedGb:F1} / {mem.TotalGb:F1} GB";
-        if (gpuPct.HasValue)
-            LiveGpuText.Text = $"{gpuPct.Value:F0}%";
-        else if (thermal?.GpuUtilPercent is double smiUtil)
-            LiveGpuText.Text = $"{smiUtil:F0}%";
+        RamSparkline.AddSample(mem.UsedPercent);
+
+        double? effectiveGpuPct = gpuPct ?? thermal?.GpuUtilPercent;
+        if (effectiveGpuPct.HasValue)
+        {
+            LiveGpuText.Text = $"{effectiveGpuPct.Value:F0}%";
+            GpuSparkline.AddSample(effectiveGpuPct.Value);
+        }
 
         if (thermal is { Available: true } && thermal.GpuTempC is double temp)
         {
@@ -132,7 +152,8 @@ public partial class OverviewView : UserControl
                 ? Color.FromRgb(239, 68, 68)
                 : (thermal.IsHot ? Color.FromRgb(245, 158, 11) : Color.FromRgb(141, 150, 168)));
             var powerPart = thermal.GpuPowerWatts.HasValue ? $" • Güç: {thermal.GpuPowerWatts:F1} W" : "";
-            LiveGpuCard.ToolTip = $"GPU Sıcaklığı: {temp:F1}°C{clockPart}{powerPart}";
+            var srcPart = string.IsNullOrEmpty(thermal.GpuSource) ? "" : $" [{thermal.GpuSource}]";
+            LiveGpuCard.ToolTip = $"GPU Sıcaklığı: {temp:F1}°C{clockPart}{powerPart}{srcPart}";
         }
         else
         {
@@ -140,7 +161,11 @@ public partial class OverviewView : UserControl
         }
 
         if (pingMs.HasValue)
+        {
             LivePingText.Text = pingMs.Value >= 0 ? $"{pingMs.Value:F0} ms" : "Yok";
+            if (pingMs.Value >= 0)
+                PingSparkline.AddSample(pingMs.Value);
+        }
     }
 
     public async Task RefreshChecklistAsync(bool force = false)

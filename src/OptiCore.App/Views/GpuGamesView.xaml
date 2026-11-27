@@ -53,7 +53,7 @@
                             <controls:InfoBubble Tip="Listeye eklenen oyunlar Windows DirectX ayarında Yüksek Performans GPU'ya ve QoS DSCP 46 paket önceliği listesine atanır."/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
-                            <Button Content="Steam Oyunlarını Bul" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="ScanSteamBtn_Click"/>
+                            <Button Content="Oyunları Tara (Steam/Epic/Riot/Xbox)" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="ScanSteamBtn_Click"/>
                             <Button Content=".exe Ekle" Style="{StaticResource PrimaryButton}" Click="AddGameExeBtn_Click"/>
                         </StackPanel>
                     </DockPanel>
@@ -73,10 +73,14 @@
                     </DataGrid>
 
                     <StackPanel x:Name="SteamSuggestionsPanel" Visibility="Collapsed" Margin="0,4,0,0">
-                        <TextBlock Text="Bulunan Steam Oyunları" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,6"/>
-                        <DataGrid x:Name="SteamSuggestionsGrid" MaxHeight="150">
+                        <DockPanel Margin="0,0,0,6">
+                            <TextBlock Text="Bulunan Yüklü Oyunlar" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                            <Button Content="Tümünü Ekle" Style="{StaticResource SecondaryButton}" Padding="10,3" FontSize="11.5" DockPanel.Dock="Right" HorizontalAlignment="Right" Click="AddAllSuggestionsBtn_Click"/>
+                        </DockPanel>
+                        <DataGrid x:Name="SteamSuggestionsGrid" MaxHeight="165">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Oyun" Binding="{Binding Name}" Width="190"/>
+                                <DataGridTextColumn Header="Platform" Binding="{Binding Platform}" Width="115"/>
+                                <DataGridTextColumn Header="Oyun" Binding="{Binding Name}" Width="180"/>
                                 <DataGridTextColumn Header="Dosya Yolu" Binding="{Binding ExePath}" Width="*"/>
                                 <DataGridTemplateColumn Header="Ekle" Width="85">
                                     <DataGridTemplateColumn.CellTemplate>
@@ -103,11 +107,12 @@
             </Border>
 
             <!-- GPU Tweaks -->
-            <TextBlock Text="GPU Ayarları" FontSize="14" FontWeight="SemiBold" Margin="0,6,0,8"/>
+            <controls:TweakFilterBar x:Name="FilterBar" Margin="0,6,0,0"/>
+            <TextBlock x:Name="GpuSectionHeader" Text="GPU Ayarları" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8"/>
             <StackPanel x:Name="GpuTweaksPanel"/>
 
             <!-- Game Developer Section -->
-            <DockPanel Margin="0,10,0,8">
+            <DockPanel x:Name="DevSectionHeader" Margin="0,10,0,8">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="Geliştirici Ayarları" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     <controls:InfoBubble Tip="Unity, Unreal Engine ve Visual Studio için sistem iyileştirmeleri ve Defender tarama dışlaması."/>

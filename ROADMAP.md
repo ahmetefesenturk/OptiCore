@@ -34,11 +34,11 @@
 ---
 
 ## Faz 3 — Yeni Özellikler (Yalnızca Uygulama Açıkken)
-- [ ] **Canlı mini grafikler (Sparklines):** Genel Bakış ekranında yalnızca uygulama açıkken son 60 saniyenin CPU, RAM, GPU ve Ping grafiğini saf hafif WPF (`Polyline`/`Canvas`) ile çiz.
-- [ ] **CPU + AMD / Intel / NVIDIA sıcaklık izleme:** `src/OptiCore.Core/Services/ThermalMonitorService.cs` içine CPU sıcaklığı ve NVIDIA dışındaki GPU üreticileri (AMD / Intel) için destek ekle; uygulama kapanırken sensör kaynaklarını temiz kapat.
-- [ ] **Çoklu platform oyun tarayıcı:** `src/OptiCore.Core/Services/GpuMonitor.cs` ve `GpuGamesView` içinde Steam'e ek olarak **Epic Games, Riot Games ve Xbox/GamePass** oyunlarını da algılayıp Yüksek Performans GPU + QoS DSCP 46 listesine ekle.
-- [ ] **Ayar arama & risk/durum filtresi:** `PcTweaksView` ve diğer ayar listelerine anlık arama kutusu ile `Tümü / Güvenli / Orta / Gelişmiş / Aktif` filtreleri ekle.
-- [ ] **Doğrulama & Commit:** Derleme, `dotnet test`, `OptiCore.SelfTest`, ardından commit & `git push`.
+- [x] **Canlı mini grafikler (Sparklines):** Genel Bakış ekranında yalnızca uygulama açıkken son 60 saniyenin CPU, RAM, GPU ve Ping grafiğini saf hafif WPF (`Polyline`/`Canvas`) ile çiz.
+- [x] **CPU + AMD / Intel / NVIDIA sıcaklık izleme:** `src/OptiCore.Core/Services/ThermalMonitorService.cs` içine CPU sıcaklığı ve NVIDIA dışındaki GPU üreticileri (AMD / Intel) için destek ekle; uygulama kapanırken sensör kaynaklarını temiz kapat.
+- [x] **Çoklu platform oyun tarayıcı:** `src/OptiCore.Core/Services/GpuMonitor.cs` ve `GpuGamesView` içinde Steam'e ek olarak **Epic Games, Riot Games ve Xbox/GamePass** oyunlarını da algılayıp Yüksek Performans GPU + QoS DSCP 46 listesine ekle.
+- [x] **Ayar arama & risk/durum filtresi:** `PcTweaksView` ve diğer ayar listelerine anlık arama kutusu ile `Tümü / Güvenli / Orta / Gelişmiş / Aktif` filtreleri ekle.
+- [x] **Doğrulama & Commit:** Derleme, `dotnet test`, `OptiCore.SelfTest`, ardından commit & `git push`.
 
 ---
 

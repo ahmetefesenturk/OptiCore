@@ -80,15 +80,16 @@ internal static class Program
                 throw new InvalidOperationException("Oyun bölgesi ping listesi boş döndü.");
             passed++;
 
-            // 6. GpuMonitor sample & Steam game detection
+            // 6. GpuMonitor sample & Multi-platform game detection
             total++;
-            Console.WriteLine("\n[6] --- GPU Örneklem & Steam Tarama ---");
+            Console.WriteLine("\n[6] --- GPU Örneklem & Çoklu Platform Oyun Tarama ---");
             var gpuSample = await GpuMonitor.SampleAsync();
             Console.WriteLine($"  Supported={gpuSample.Supported}, TotalGpu={gpuSample.TotalGpuPercent}%");
             foreach (var p in gpuSample.Processes.Take(5))
                 Console.WriteLine($"    PID={p.Pid} {p.ProcessName}: GPU={p.GpuPercent}%, VRAM={p.DedicatedVramMb} MB");
-            var steamGames = GpuMonitor.DetectSteamGames();
-            Console.WriteLine($"  Steam kütüphanesinde bulunan oyun adayı: {steamGames.Count}");
+            var installedGames = GpuMonitor.DetectAllInstalledGames();
+            var byPlatform = installedGames.GroupBy(g => g.Platform).Select(g => $"{g.Key}={g.Count()}");
+            Console.WriteLine($"  Bulunan oyun adayı ({installedGames.Count}): {(installedGames.Count > 0 ? string.Join(", ", byPlatform) : "Yok")}");
             passed++;
 
             // 7. DiskCleaner scan only
@@ -194,9 +195,10 @@ internal static class Program
 
             // 17. ThermalMonitorService
             total++;
-            Console.WriteLine("\n[17] --- GPU Termal & Saat İzleme ---");
+            Console.WriteLine("\n[17] --- CPU & GPU Termal & Saat İzleme ---");
             var thermal = ThermalMonitorService.Sample();
-            Console.WriteLine($"  Available={thermal.Available}, Temp={thermal.GpuTempC}°C, Clock={thermal.GpuClockMhz} MHz, Power={thermal.GpuPowerWatts} W, Hot={thermal.IsHot}, Throttling={thermal.IsThrottlingRisk}");
+            Console.WriteLine($"  Available={thermal.Available}, GPU={thermal.GpuTempC}°C [{thermal.GpuSource ?? "-"}], CPU={thermal.CpuTempC}°C [{thermal.CpuSource ?? "-"}], Clock={thermal.GpuClockMhz} MHz, Power={thermal.GpuPowerWatts} W, Hot={thermal.IsHot}, Throttling={thermal.IsThrottlingRisk}");
+            ThermalMonitorService.Shutdown();
             passed++;
 
             // 18. LargeFileScannerService

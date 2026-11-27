@@ -40,34 +40,41 @@
 
             <!-- Live Mini Indicators -->
             <UniformGrid Columns="4" Margin="0,0,0,12">
-                <Border Style="{StaticResource CardBorder}" Margin="0,0,8,0" Padding="14,12">
+                <Border x:Name="LiveCpuCard" Style="{StaticResource CardBorder}" Margin="0,0,8,0" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="CPU" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5"/>
-                        <TextBlock x:Name="LiveCpuText" Text="0%" FontSize="22" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,3,0,0"/>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,3,0,4">
+                            <TextBlock x:Name="LiveCpuText" Text="0%" FontSize="22" FontWeight="Bold" Foreground="{StaticResource AccentBrush}"/>
+                            <TextBlock x:Name="LiveCpuTempText" Text="" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" Margin="8,0,0,3" VerticalAlignment="Bottom"/>
+                        </StackPanel>
+                        <controls:SparklineControl x:Name="CpuSparkline" StrokeBrush="{StaticResource AccentBrush}"/>
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource CardBorder}" Margin="4,0,4,0" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="RAM" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5"/>
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,3,0,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,3,0,4">
                             <TextBlock x:Name="LiveRamText" Text="0%" FontSize="22" FontWeight="Bold" Foreground="#34D399"/>
                             <TextBlock x:Name="LiveRamDetailText" Text="" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" Margin="8,0,0,3" VerticalAlignment="Bottom"/>
                         </StackPanel>
+                        <controls:SparklineControl x:Name="RamSparkline" StrokeBrush="#34D399"/>
                     </StackPanel>
                 </Border>
                 <Border x:Name="LiveGpuCard" Style="{StaticResource CardBorder}" Margin="4,0,4,0" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="GPU" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5"/>
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,3,0,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,3,0,4">
                             <TextBlock x:Name="LiveGpuText" Text="--" FontSize="22" FontWeight="Bold" Foreground="#A78BFA"/>
                             <TextBlock x:Name="LiveGpuTempText" Text="" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" Margin="8,0,0,3" VerticalAlignment="Bottom"/>
                         </StackPanel>
+                        <controls:SparklineControl x:Name="GpuSparkline" StrokeBrush="#A78BFA"/>
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource CardBorder}" Margin="8,0,0,0" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="Ping (1.1.1.1)" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5"/>
-                        <TextBlock x:Name="LivePingText" Text="-- ms" FontSize="22" FontWeight="Bold" Foreground="#FBBF24" Margin="0,3,0,0"/>
+                        <TextBlock x:Name="LivePingText" Text="-- ms" FontSize="22" FontWeight="Bold" Foreground="#FBBF24" Margin="0,3,0,4"/>
+                        <controls:SparklineControl x:Name="PingSparkline" StrokeBrush="#FBBF24" AutoScaleMax="True"/>
                     </StackPanel>
                 </Border>
             </UniformGrid>

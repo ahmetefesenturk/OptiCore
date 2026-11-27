@@ -26,6 +26,7 @@ public partial class App : Application
     {
         try
         {
+            ThermalMonitorService.Shutdown();
             SharedNetworkMonitor.Dispose();
         }
         catch { }

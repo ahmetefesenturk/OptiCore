@@ -36,6 +36,7 @@ public partial class NetworkView : UserControl
     {
         InitializeComponent();
         _host = host;
+        FilterBar.FilterChanged += ApplyFilter;
     }
 
     public void InitializeView()
@@ -54,14 +55,21 @@ public partial class NetworkView : UserControl
         foreach (var t in TweakCatalog.ForCategory(TweakCategory.Network, _host.Profile))
         {
             var card = new TweakCardControl(t);
+            card.StateChanged += ApplyFilter;
             _cards.Add(card);
             NetTweaksPanel.Children.Add(card);
         }
+        ApplyFilter();
         _ = RefreshStatesAsync();
     }
 
-    public Task RefreshStatesAsync()
-        => Task.WhenAll(_cards.Select(c => c.RefreshStateAsync()));
+    private void ApplyFilter() => FilterBar.ApplyFilter(_cards);
+
+    public async Task RefreshStatesAsync()
+    {
+        await Task.WhenAll(_cards.Select(c => c.RefreshStateAsync()));
+        ApplyFilter();
+    }
 
     public void UpdateLiveProcesses(List<NetworkProcessUsage> sample)
     {

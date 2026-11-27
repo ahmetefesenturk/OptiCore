@@ -131,6 +131,7 @@
                 <TextBlock Text="Ağ Ayarları" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
                 <Button Content="Önerilenleri Uygula" Style="{StaticResource PrimaryButton}" DockPanel.Dock="Right" HorizontalAlignment="Right" Click="ApplyRecommendedNetBtn_Click"/>
             </DockPanel>
+            <controls:TweakFilterBar x:Name="FilterBar"/>
             <StackPanel x:Name="NetTweaksPanel"/>
         </StackPanel>
     </ScrollViewer>

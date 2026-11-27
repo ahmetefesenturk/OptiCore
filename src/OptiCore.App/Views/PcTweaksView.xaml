@@ -30,10 +30,12 @@
                 </DockPanel>
             </Border>
 
-            <TextBlock Text="Sistem &amp; Performans" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8"/>
+            <controls:TweakFilterBar x:Name="FilterBar"/>
+
+            <TextBlock x:Name="PcSectionHeader" Text="Sistem &amp; Performans" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8"/>
             <StackPanel x:Name="PcTweaksPanel"/>
 
-            <TextBlock Text="Gizlilik &amp; Telemetri" FontSize="14" FontWeight="SemiBold" Margin="0,12,0,8"/>
+            <TextBlock x:Name="PrivacySectionHeader" Text="Gizlilik &amp; Telemetri" FontSize="14" FontWeight="SemiBold" Margin="0,12,0,8"/>
             <StackPanel x:Name="PrivacyTweaksPanel"/>
         </StackPanel>
     </ScrollViewer>

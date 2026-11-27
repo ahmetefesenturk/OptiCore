@@ -19,6 +19,7 @@ public partial class GpuGamesView : UserControl
 {
     private readonly MainWindow _host;
     private readonly List<TweakCardControl> _cards = new();
+    private List<GameSuggestion> _lastSuggestions = new();
 
     public sealed class GpuProcRow
     {
@@ -39,6 +40,7 @@ public partial class GpuGamesView : UserControl
     {
         InitializeComponent();
         _host = host;
+        FilterBar.FilterChanged += ApplyFilter;
     }
 
     public void InitializeView()
@@ -57,6 +59,7 @@ public partial class GpuGamesView : UserControl
         foreach (var t in TweakCatalog.ForCategory(TweakCategory.Gpu, _host.Profile))
         {
             var c = new TweakCardControl(t);
+            c.StateChanged += ApplyFilter;
             _cards.Add(c);
             GpuTweaksPanel.Children.Add(c);
         }
@@ -64,13 +67,28 @@ public partial class GpuGamesView : UserControl
         foreach (var t in TweakCatalog.ForCategory(TweakCategory.Dev, _host.Profile))
         {
             var c = new TweakCardControl(t);
+            c.StateChanged += ApplyFilter;
             _cards.Add(c);
             DevTweaksPanel.Children.Add(c);
         }
 
         RefreshMyGamesAndFolders();
-        _ = Task.WhenAll(_cards.Select(c => c.RefreshStateAsync()));
+        ApplyFilter();
+        _ = RefreshTweakStatesAsync();
         _ = RefreshGpuProcessesAsync();
+    }
+
+    private async Task RefreshTweakStatesAsync()
+    {
+        await Task.WhenAll(_cards.Select(c => c.RefreshStateAsync()));
+        ApplyFilter();
+    }
+
+    private void ApplyFilter()
+    {
+        FilterBar.ApplyFilter(_cards);
+        GpuSectionHeader.Visibility = GpuTweaksPanel.Children.OfType<UIElement>().Any(c => c.Visibility == Visibility.Visible)
+            ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private static string BuildVendorAdvice(SystemProfile profile)
@@ -180,17 +198,28 @@ public partial class GpuGamesView : UserControl
 
     private async void ScanSteamBtn_Click(object sender, RoutedEventArgs e)
     {
-        await _host.RunBusyAsync("Steam kütüphaneleri taranıyor...", async _ =>
+        await _host.RunBusyAsync("Steam, Epic, Riot ve Xbox kütüphaneleri taranıyor...", async _ =>
         {
-            var found = GpuMonitor.DetectSteamGames();
+            var found = GpuMonitor.DetectAllInstalledGames();
+            _lastSuggestions = found;
             await Dispatcher.InvokeAsync(() =>
             {
                 SteamSuggestionsGrid.ItemsSource = found;
                 SteamSuggestionsPanel.Visibility = found.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
                 if (found.Count == 0)
-                    MessageBox.Show("Steam oyunu bulunamadı.", "OptiCore", MessageBoxButton.OK, MessageBoxImage.Information);
+                    MessageBox.Show("Yüklü oyun bulunamadı.", "OptiCore", MessageBoxButton.OK, MessageBoxImage.Information);
             });
         });
+    }
+
+    private void AddAllSuggestionsBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (_lastSuggestions.Count == 0) return;
+        foreach (var g in _lastSuggestions)
+        {
+            try { GpuMonitor.AddGameToMyGames(g.ExePath); } catch { }
+        }
+        RefreshMyGamesAndFolders();
     }
 
     private void AddSteamSuggestionBtn_Click(object sender, RoutedEventArgs e)
