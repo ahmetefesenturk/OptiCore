@@ -29,8 +29,15 @@ public static class WorkProfileService
 
         void EnsureApplied(string id)
         {
-            if (map.TryGetValue(id, out var t) && t.Applicable(profile) && t.GetState() != TweakState.Applied)
-                t.Apply();
+            try
+            {
+                if (map.TryGetValue(id, out var t) && t.Applicable(profile) && t.GetState() != TweakState.Applied)
+                    t.Apply();
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Warn($"Çalışma profili ayarı atlandı ({id}): {ex.Message}");
+            }
         }
 
         switch (mode)

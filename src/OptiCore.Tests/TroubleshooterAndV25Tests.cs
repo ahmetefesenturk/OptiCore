@@ -132,5 +132,9 @@ public sealed class TroubleshooterAndV25Tests
             Assert.NotNull(tweak);
             Assert.Equal(TweakRisk.Guvenli, tweak.Risk);
         }
+
+        var widgetsTweak = Assert.IsType<RegistryTweak>(TweakCatalog.All.First(t => t.Id == "pc-widgets-search-off"));
+        Assert.Equal(TweakRisk.Guvenli, widgetsTweak.Risk);
+        _ = widgetsTweak.GetState();
     }
 }
