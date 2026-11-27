@@ -93,6 +93,8 @@ public sealed class BackupStoreTests
             s.CustomPingHosts.Add("8.8.8.8");
             s.ActiveWorkProfile = "Oyun";
             s.PendingReboot = true;
+            s.Theme = "Light";
+            s.Language = "en";
         });
 
         SettingsStore.ResetCache();
@@ -101,7 +103,29 @@ public sealed class BackupStoreTests
         Assert.Contains("8.8.8.8", reloaded.CustomPingHosts);
         Assert.Equal("Oyun", reloaded.ActiveWorkProfile);
         Assert.True(reloaded.PendingReboot);
+        Assert.Equal("Light", reloaded.Theme);
+        Assert.Equal("en", reloaded.Language);
         Assert.Empty(Directory.GetFiles(scope.DirectoryPath, "*.tmp"));
+    }
+
+    [Fact]
+    public void SettingsStore_LegacySettingsWithoutThemeOrLanguage_DefaultsCleanly()
+    {
+        using var scope = new TempDataDirScope();
+        File.WriteAllText(AppPaths.SettingsFile, """
+        {
+          "CustomPingHosts": ["1.1.1.1"],
+          "AutoRamCleanEnabled": true,
+          "MinimizeToTrayEnabled": true
+        }
+        """);
+
+        SettingsStore.ResetCache();
+        var loaded = SettingsStore.Load();
+
+        Assert.Contains("1.1.1.1", loaded.CustomPingHosts);
+        Assert.Equal("Dark", loaded.Theme);
+        Assert.Equal("tr", loaded.Language);
     }
 
     [Fact]

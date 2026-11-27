@@ -43,10 +43,10 @@
 ---
 
 ## Faz 4 — Modern Arayüz (UI/UX) ve İsteğe Bağlı Güncelleme
-- [ ] **Uygulama içi Toast ve özel diyaloglar:** Klasik `MessageBox.Show` pencerelerini koyu temayla uyumlu özel onay diyalogları ve bildirim (Toast) sistemiyle değiştir.
-- [ ] **Tema ve dil desteği:** Koyu / Açık tema ile Türkçe / İngilizce (TR / EN) dil altyapısı ve Ayarlar sayfasından seçim.
-- [ ] **İsteğe bağlı sürüm kontrolü:** Ayarlar sayfasında yalnızca kullanıcı bastığında GitHub Releases (`ahmetefesenturk/OptiCore`) üzerinden yeni sürüm kontrol eden buton ekle (arka planda otomatik istek atmaz).
-- [ ] **Sürüm `v2.2` yayını:** Sürüm etiketini güncelle, self-contained `publish` çıktısını doğrula, commit & `git push`.
+- [x] **Uygulama içi Toast ve özel diyaloglar:** Klasik `MessageBox.Show` pencerelerini koyu temayla uyumlu özel onay diyalogları ve bildirim (Toast) sistemiyle değiştir.
+- [x] **Tema ve dil desteği:** Koyu / Açık tema ile Türkçe / İngilizce (TR / EN) dil altyapısı ve Ayarlar sayfasından seçim.
+- [x] **İsteğe bağlı sürüm kontrolü:** Ayarlar sayfasında yalnızca kullanıcı bastığında GitHub Releases (`ahmetefesenturk/OptiCore`) üzerinden yeni sürüm kontrol eden buton ekle (arka planda otomatik istek atmaz).
+- [x] **Sürüm `v2.2` yayını:** Sürüm etiketini güncelle, self-contained `publish` çıktısını doğrula, commit & `git push`.
 
 ---
 

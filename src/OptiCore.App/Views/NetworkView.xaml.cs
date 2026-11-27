@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using OptiCore.App.Controls;
+using OptiCore.App.Infrastructure;
 using OptiCore.Core.Infrastructure;
 using OptiCore.Core.Models;
 using OptiCore.Core.Services;
@@ -123,7 +124,7 @@ public partial class NetworkView : UserControl
                 s.CustomPingHosts.Add(host);
         });
         CustomHostInput.Clear();
-        MessageBox.Show($"'{host}' ping listesine eklendi.", "OptiCore", MessageBoxButton.OK, MessageBoxImage.Information);
+        DialogService.Toast($"'{host}' ping listesine eklendi.", ToastKind.Success);
     }
 
     private async void RunDnsBenchBtn_Click(object sender, RoutedEventArgs e)
@@ -150,7 +151,7 @@ public partial class NetworkView : UserControl
             await Dispatcher.InvokeAsync(() =>
             {
                 InitializeView();
-                MessageBox.Show($"{_fastestDns.ProviderName} ({_fastestDns.PrimaryIp}) uygulandı.", "DNS Güncellendi", MessageBoxButton.OK, MessageBoxImage.Information);
+                DialogService.Toast($"{_fastestDns.ProviderName} ({_fastestDns.PrimaryIp}) uygulandı.", ToastKind.Success);
             });
         });
     }
@@ -199,11 +200,9 @@ public partial class NetworkView : UserControl
                 var a1 = after.FirstOrDefault()?.AvgMs ?? 0;
                 var bJ = before.FirstOrDefault()?.JitterMs ?? 0;
                 var aJ = after.FirstOrDefault()?.JitterMs ?? 0;
-                MessageBox.Show(
-                    $"Tamamlandı.\n\n1.1.1.1 Ortalama: {b1:F1} ms → {a1:F1} ms\nJitter: {bJ:F1} ms → {aJ:F1} ms",
+                DialogService.ShowSuccess(
                     "Ping İyileştirme",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
+                    $"Tamamlandı.\n\n1.1.1.1 Ortalama: {b1:F1} ms → {a1:F1} ms\nJitter: {bJ:F1} ms → {aJ:F1} ms");
             });
         });
     }
@@ -212,7 +211,7 @@ public partial class NetworkView : UserControl
     {
         if (sender is not Button { Tag: NetProcRow row }) return;
         try { NetworkMonitor.KillProcess(row.Pid); }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "İşlem Sonlandırılamadı", MessageBoxButton.OK, MessageBoxImage.Warning); }
+        catch (Exception ex) { DialogService.ShowWarning("İşlem Sonlandırılamadı", ex.Message); }
     }
 
     private void ToggleBlockProcBtn_Click(object sender, RoutedEventArgs e)
@@ -226,7 +225,7 @@ public partial class NetworkView : UserControl
             else
                 NetworkMonitor.BlockProcessOutbound(row.ExePath, row.ProcessName);
         }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "Güvenlik Duvarı Hatası", MessageBoxButton.OK, MessageBoxImage.Warning); }
+        catch (Exception ex) { DialogService.ShowWarning("Güvenlik Duvarı Hatası", ex.Message); }
     }
 
     private async void PauseBgDownloadsBtn_Click(object sender, RoutedEventArgs e)
@@ -235,7 +234,7 @@ public partial class NetworkView : UserControl
         {
             NetworkMonitor.PauseBackgroundDownloads();
             await Dispatcher.InvokeAsync(() =>
-                MessageBox.Show("DoSvc, BITS durduruldu ve Windows Update 7 gün duraklatıldı.", "OptiCore", MessageBoxButton.OK, MessageBoxImage.Information));
+                DialogService.Toast("DoSvc, BITS durduruldu ve Windows Update 7 gün duraklatıldı.", ToastKind.Success));
         });
     }
 
@@ -245,7 +244,7 @@ public partial class NetworkView : UserControl
         {
             NetworkMonitor.ResumeBackgroundDownloads();
             await Dispatcher.InvokeAsync(() =>
-                MessageBox.Show("Arka plan indirme hizmetleri eski haline getirildi.", "OptiCore", MessageBoxButton.OK, MessageBoxImage.Information));
+                DialogService.Toast("Arka plan indirme hizmetleri eski haline getirildi.", ToastKind.Info));
         });
     }
 
@@ -279,9 +278,9 @@ public partial class NetworkView : UserControl
             await Dispatcher.InvokeAsync(() =>
             {
                 BufferbloatResultText.Text = $"Bufferbloat: {res.SummaryText}";
-                BufferbloatResultText.Foreground = res.Success
-                    ? System.Windows.Media.Brushes.White
-                    : new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(251, 191, 36));
+                BufferbloatResultText.SetResourceReference(
+                    TextBlock.ForegroundProperty,
+                    res.Success ? "TextPrimaryBrush" : "WarningBrush");
             });
         });
     }
@@ -294,9 +293,9 @@ public partial class NetworkView : UserControl
             await Dispatcher.InvokeAsync(() =>
             {
                 MtuResultText.Text = $"MTU: {res.SummaryText}";
-                MtuResultText.Foreground = res.Success
-                    ? System.Windows.Media.Brushes.White
-                    : new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(251, 191, 36));
+                MtuResultText.SetResourceReference(
+                    TextBlock.ForegroundProperty,
+                    res.Success ? "TextPrimaryBrush" : "WarningBrush");
             });
         });
     }

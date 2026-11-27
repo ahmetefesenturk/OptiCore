@@ -1,51 +1,45 @@
-# OptiCore — Windows 11 Oyun, Geliştirici ve Ağ Optimizasyon Uygulaması
+# OptiCore v2.2 — Windows 11 Oyun, Geliştirici ve Ağ Optimizasyon Uygulaması
 
-OptiCore; Windows 11 sisteminizi oyun ve oyun geliştirme (Unity, Unreal Engine, Visual Studio) için sade ve güvenli biçimde hızlandırmak, ping/jitter değerlerini iyileştirmek, arka plan RAM/GPU/internet yükünü azaltmak ve bozuk sistem dosyalarını onarmak için tasarlanmış tam yedekli bir masaüstü uygulamasıdır.
+OptiCore; Windows 11 sisteminizi oyun ve oyun geliştirme (Unity, Unreal Engine, Visual Studio) için sade, güvenli ve **sıfır arka plan yükü** ilkesiyle hızlandırmak, ping/jitter değerlerini iyileştirmek, disk/RAM temizliği yapmak ve bozuk sistem dosyalarını onarmak için tasarlanmış tam yedekli bir masaüstü uygulamasıdır.
+
+- **Aç → İncele / Optimize Et / Temizle → Kapat:** Sistem tepsisinde bekleme, sürekli arka plan taraması veya oyun kapanana kadar açık kalma mekanizması yoktur; pencere kapatıldığında uygulama tamamen sonlanır.
 
 ## Menüler ve Özellikler
 
 1. **Genel Bakış**
    - İşlemci, ekran kartı, RAM, disk, ağ bağdaştırıcısı, ekran çözünürlüğü/Hz ve güç planını otomatik algılar (Intel/AMD/NVIDIA ve Laptop/Masaüstü uyumlu).
-   - Anlık CPU, RAM, GPU, ping göstergeleri ile **Optimizasyon Skoru (`0–100`)** sunar.
+   - Uygulama açıkken **CPU, RAM, GPU ve Ping için canlı 60 sn sparkline grafikleri**, sıcaklık izleme (NVIDIA SMI + AMD/Intel WDDM D3DKMT + CPU ACPI/ThermalZone) ve **Optimizasyon Skoru (`0–100`)** sunar.
    - **Tek Tıkla Optimize Et** butonu ile tek seferde güvenli optimizasyonları uygular.
    - **Oyun Öncesi Hazırla**: Tek tıkla Standby RAM'i temizler, arka plan Windows indirmelerini duraklatır ve DNS önbelleğini temizler (uygulamayı açık bırakmadan oyuna geçebilirsiniz).
-   - **Sistem Durumu** kontrol listesinde ekranınızın desteklediği en yüksek Hz değerinde çalışıp çalışmadığını da denetler.
+   - **Kalıcı Çalışma Profilleri**: `Oyun / Geliştirici / Dengeli` profilleri tamamen kalıcı sistem ayarlarını uygular.
 
 2. **PC Hızlandır**
-   - **Güvenlik & Bellek** kartı (VBS/Bellek Bütünlüğü, Sanal Bellek ve Hibernation durumunu salt okunur gösterir).
+   - Anlık arama kutusu ve `Tümü / Güvenli / Orta / Gelişmiş / Aktif` filtre çubuğu.
+   - **Güvenlik & Bellek** kartı (VBS/Bellek Bütünlüğü, Bellek Sıkıştırma, Sanal Bellek ve Hibernation durumunu salt okunur gösterir).
    - Nihai/Yüksek Performans güç planı, Core Parking kapatma, Windows Oyun Modu, Game DVR kapatma, Pencereli Oyun Optimizasyonu, Global `0.5 ms` Zamanlayıcı İsteği, Edge/Widgets arka plan kapatma, NTFS dosya erişim hızlandırma (`LastAccess` & `8.3`), USB/PCIe güç tasarrufu kapatma, Hibernation kapatma (Gelişmiş), HAGS, MMCSS oyun önceliği, `Win32PrioritySeparation`, görsel efektler, başlangıç gecikmesi, SSD için SysMain, gizlilik/telemetri ayarları ve telemetri zamanlı görevleri kapatma.
-   - Her ayarın yanında `?` bilgi baloncuğu, risk rozeti (**Güvenli**, **Orta**, **Gelişmiş**) ve tek tıkla aç/kapa anahtarı bulunur.
 
 3. **İnternet & Ping**
    - Çoklu hedef Ping & Jitter ölçümü (20 paket), özel oyun sunucusu ekleme ve **Oyun Bölgeleri** (Frankfurt, Viyana, Londra, İrlanda, Paris, Stockholm) ping testi.
    - DNS hız karşılaştırması (Cloudflare, Google, Quad9, AdGuard ve mevcut DNS) ve **En Hızlısını Uygula**.
-   - **Bufferbloat & MTU**: İndirme yükü altında ping sıçraması testi ve parçalanmasız en iyi MTU bulucu.
-   - **Ping'i İyileştir** butonu ile öncesi/sonrası karşılaştırmalı ağ optimizasyonu.
-   - Anlık işlem bazlı ağ kullanımı tablosu ile gereksiz arka plan işlemlerini **Durdur** veya güvenlik duvarı üzerinden **Engelle**.
-   - **Arka Plan İndirmelerini Durdur**: Teslim İyileştirme (`DoSvc`), `BITS` hizmetlerini durdurur ve Windows Update'i 7 gün duraklatır (geri alınabilir).
-   - Ethernet için EEE/Green Ethernet, Flow Control, Interrupt Moderation ve oyunlarınız için **QoS DSCP 46** paket önceliği ayarları.
+   - **Bufferbloat & MTU** testleri, **Ping'i İyileştir** karşılaştırmalı optimizasyonu ve sekme açıkken çalışan işlem bazlı ETW ağ izleyici.
+   - Ethernet EEE/Green Ethernet, Flow Control, Interrupt Moderation ve oyunlarınız için **QoS DSCP 46** paket önceliği ayarları.
 
 4. **GPU & Oyunlar**
-   - İşlem bazlı anlık GPU ve VRAM kullanımını listeler; gereksiz arka plan uygulamalarını sonlandırabilir veya Güç Tasarrufu GPU'suna atayabilirsiniz.
-   - **Oyunlarım** listesi ve otomatik **Steam oyun algılama** ile oyunları Yüksek Performans GPU'suna sabitler.
-   - Ekran kartı üreticisine (NVIDIA / AMD / Intel) özel sürücü ayar önerilerini gösterir.
-   - GPU MSI Mode (Düşük Kesme Gecikmesi), GPU TDR zaman aşımı (`TdrDelay=10`), MPO düzeltmesi, Geliştirici Modu, Uzun Dosya Yolları ve proje klasörleri için Defender dışlama yönetimi sunar.
+   - İşlem bazlı anlık GPU ve VRAM kullanımını listeler.
+   - **Oyunlarım** listesi ve çoklu platform oyun tarayıcısı (**Steam, Epic Games, Riot Games, Xbox / GamePass**) ile oyunları Yüksek Performans GPU'ya ve QoS DSCP 46 listesine ekler.
+   - NVIDIA / AMD / Intel sürücü önerileri, GPU MSI Mode, TDR zaman aşımı (`TdrDelay=10`), MPO düzeltmesi, Geliştirici Modu, Uzun Dosya Yolları ve Defender dışlama yönetimi.
 
-5. **Temizlik**
-   - **RAM ve Standby Bellek Temizleyici**: Çalışma kümelerini kırpar ve Windows Standby bellek listelerini boşaltır (yalnızca kullanıcı istediğinde çalışır, arka planda beklemez).
-   - **Disk Temizliği**: Kullanıcı/Windows temp, Windows Update indirme önbelleği, DirectX/NVIDIA/AMD shader önbellekleri, çökme dökümleri, WER hata raporları, Discord önbelleği, tarayıcı önbelleği (şifre/çereze dokunmaz), geliştirici önbellekleri (NuGet/npm/Unity/Unreal), küçük resim önbelleği, Teslim İyileştirme önbelleği ve Geri Dönüşüm Kutusunu tarar ve temizler (`Prefetch` klasörüne dokunulmaz).
-   - **Başlangıç Programları Yöneticisi**: Görev Yöneticisi ile uyumlu şekilde başlangıç uygulamalarını açıp kapatır.
-   - **SSD Sağlığı & TRIM**: Disk sağlık, aşınma ve sıcaklık bilgisini gösterir; tek tıkla `C:` sürücüsünde TRIM çalıştırır.
+5. **Temizlik & Disk Analizi**
+   - **RAM ve Standby Bellek Temizleyici**, **Disk & Önbellek Temizliği** (`Prefetch` korunur, shader/dev önbellekleri varsayılan seçili değildir), **Windows Gereksiz Uygulamaları**, **Başlangıç Programları**, **Büyük Dosya Tarayıcı**, **İsteğe Bağlı Arka Plan Hizmetleri** ve **SSD Sağlığı & TRIM**.
+   - **Disk Analizi**: Tüm diskleri tarar, klasör içi gezinme ve en büyük dosyalar görünümüyle güvenli şekilde Geri Dönüşüm Kutusuna taşıma sunar.
 
 6. **Onarım**
-   - Canlı günlük akışlı: **Tam Onarım (`SFC -> DISM -> SFC`)**, `sfc /scannow`, `DISM /RestoreHealth`, `chkdsk C: /scan`, Ağ Yığını Sıfırlama, Windows Update Bileşen Sıfırlama, Simge Önbelleği Yenileme ve Microsoft Store (`wsreset.exe`) sıfırlama araçları.
+   - Canlı günlük akışlı: **Tam Onarım (`SFC -> DISM -> SFC`)**, `sfc /scannow`, `DISM /RestoreHealth`, `chkdsk C: /scan`, Ağ Yığını Sıfırlama, Windows Update Bileşen Sıfırlama, Simge Önbelleği Yenileme ve Microsoft Store (`wsreset.exe`) sıfırlama.
 
-7. **Geri Al & Ayarlar**
-   - Yapılan her kayıt defteri, hizmet ve sistem değişikliğinin **ilk orijinal değerini** `%ProgramData%\OptiCore\backup.json` dosyasında saklar.
-   - **Profili Dışa/İçe Aktar (`.json`)**: Ayar profilinizi başka bir bilgisayara taşıyın veya yedekleyin.
-   - **Oyun Runtime & Güncellik Kontrolü**: VC++ 2015–2022 (x64/x86) ve DirectX Runtime durumunu denetler; `winget` ile güncellenebilir paketleri tarayıp isteğe bağlı günceller.
-   - **Tümünü Geri Al** ile her şeyi tek tıkla eski haline döndürebilir, yeni sistem geri yükleme noktası oluşturabilir, Windows Sistem Geri Yükleme'yi (`rstrui.exe`) ve işlem günlüğünü (`%ProgramData%\OptiCore\log.txt`) açabilirsiniz.
-   - **Sıfır Arka Plan Yükü**: Pencere kapatıldığında uygulama tamamen sonlanır; sistem tepsisinde bekleme veya arka plan taraması yapılmaz.
+7. **Ayarlar & Geri Al**
+   - **Koyu / Açık Tema**, **Türkçe / İngilizce (TR / EN) Dil** ve uygulama içi modern Toast bildirimleri / özel onay diyalogları.
+   - **İsteğe Bağlı Sürüm Kontrolü**: Yalnızca kullanıcı tıkladığında GitHub Releases üzerinden yeni sürüm kontrolü yapar.
+   - Atomik (`AtomicFile`) korumalı `%ProgramData%\OptiCore\backup.json` yedeği, 2 MB günlük döndürme (`log.prev.txt`), profil dışa/içe aktarma (`.json`), **Tümünü Geri Al** ve runtime/winget denetimi.
 
 ## Tek Tıkla Optimizasyon Ne Yapar?
 

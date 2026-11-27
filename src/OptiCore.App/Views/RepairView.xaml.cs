@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using OptiCore.App.Infrastructure;
 using OptiCore.Core.Infrastructure;
 using OptiCore.Core.Services;
 
@@ -47,7 +48,7 @@ public partial class RepairView : UserControl
         {
             AppendLog($"[HATA] {ex.Message}");
             AppLogger.Error($"Onarım görevi hatası ({taskTitle})", ex);
-            MessageBox.Show($"{taskTitle} sırasında hata oluştu:\n{ex.Message}", "Onarım Hatası", MessageBoxButton.OK, MessageBoxImage.Error);
+            DialogService.ShowError("Onarım Hatası", $"{taskTitle} sırasında hata oluştu:\n{ex.Message}");
         }
         finally
         {
@@ -66,7 +67,7 @@ public partial class RepairView : UserControl
 
     private async void FullRepairBtn_Click(object sender, RoutedEventArgs e)
     {
-        if (MessageBox.Show("Tam onarım (SFC -> DISM -> SFC) birkaç dakika sürebilir. Başlatılsın mı?", "Tam Onarım", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (!DialogService.Confirm("Tam Onarım", "Tam onarım (SFC -> DISM -> SFC) birkaç dakika sürebilir. Başlatılsın mı?"))
             return;
         await RunRepairTaskAsync("Tam Onarım", p => RepairTools.RunFullRepairAsync(p));
     }
@@ -82,7 +83,7 @@ public partial class RepairView : UserControl
 
     private async void NetResetBtn_Click(object sender, RoutedEventArgs e)
     {
-        if (MessageBox.Show("Ağ sıfırlama DNS, Winsock ve IP ayarlarını sıfırlar ve sonrasında yeniden başlatma gerektirir. Devam edilsin mi?", "Ağ Sıfırlama Onayı", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+        if (!DialogService.Confirm("Ağ Sıfırlama Onayı", "Ağ sıfırlama DNS, Winsock ve IP ayarlarını sıfırlar ve sonrasında yeniden başlatma gerektirir. Devam edilsin mi?", isDanger: true))
             return;
         await RunRepairTaskAsync("Ağ Sıfırlama", p => RepairTools.RunNetworkResetAsync(p));
     }

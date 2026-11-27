@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
+using OptiCore.App.Infrastructure;
 using OptiCore.Core.Infrastructure;
 using OptiCore.Core.Services;
 using OptiCore.Core.Tweaks;
@@ -14,18 +15,100 @@ namespace OptiCore.App.Views;
 public partial class SettingsView : UserControl
 {
     private readonly MainWindow _host;
+    private string? _latestReleaseUrl;
 
     public SettingsView(MainWindow host)
     {
         InitializeComponent();
         _host = host;
+        UpdateAppearanceButtons();
     }
 
     public void RefreshBackups()
     {
         LogPathText.Text = $"Günlük: {AppPaths.LogFile}";
+        UpdateAppearanceButtons();
         _ = RefreshBackupsAsync();
         _ = RefreshRuntimesAsync();
+    }
+
+    private void UpdateAppearanceButtons()
+    {
+        var primary = (Style)FindResource("PrimaryButton");
+        var secondary = (Style)FindResource("SecondaryButton");
+
+        ThemeDarkBtn.Style = ThemeManager.IsDark ? primary : secondary;
+        ThemeLightBtn.Style = ThemeManager.IsDark ? secondary : primary;
+
+        LangTrBtn.Style = LocalizationManager.IsEnglish ? secondary : primary;
+        LangEnBtn.Style = LocalizationManager.IsEnglish ? primary : secondary;
+    }
+
+    private void ThemeDarkBtn_Click(object sender, RoutedEventArgs e)
+    {
+        ThemeManager.ApplyTheme("Dark");
+        UpdateAppearanceButtons();
+        DialogService.Toast("Koyu tema etkinleştirildi.", ToastKind.Info, 2400);
+    }
+
+    private void ThemeLightBtn_Click(object sender, RoutedEventArgs e)
+    {
+        ThemeManager.ApplyTheme("Light");
+        UpdateAppearanceButtons();
+        DialogService.Toast("Açık tema etkinleştirildi.", ToastKind.Info, 2400);
+    }
+
+    private void LangTrBtn_Click(object sender, RoutedEventArgs e)
+    {
+        LocalizationManager.ApplyLanguage("tr");
+        UpdateAppearanceButtons();
+        DialogService.Toast("Arayüz dili Türkçe olarak ayarlandı.", ToastKind.Info, 2400);
+    }
+
+    private void LangEnBtn_Click(object sender, RoutedEventArgs e)
+    {
+        LocalizationManager.ApplyLanguage("en");
+        UpdateAppearanceButtons();
+        DialogService.Toast("Language switched to English.", ToastKind.Info, 2400);
+    }
+
+    private async void CheckUpdatesBtn_Click(object sender, RoutedEventArgs e)
+    {
+        CheckUpdatesBtn.IsEnabled = false;
+        UpdateStatusText.Text = "GitHub Releases kontrol ediliyor...";
+        try
+        {
+            var res = await UpdateCheckerService.CheckForUpdatesAsync();
+            UpdateStatusText.Text = res.Message;
+            _latestReleaseUrl = res.ReleaseUrl;
+            OpenReleaseBtn.Visibility = res.UpdateAvailable && !string.IsNullOrWhiteSpace(res.ReleaseUrl)
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+
+            DialogService.Toast(
+                res.Message,
+                res.UpdateAvailable ? ToastKind.Success : (res.Success ? ToastKind.Info : ToastKind.Warning),
+                4200);
+        }
+        finally
+        {
+            CheckUpdatesBtn.IsEnabled = true;
+        }
+    }
+
+    private void OpenReleaseBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var url = string.IsNullOrWhiteSpace(_latestReleaseUrl)
+            ? UpdateCheckerService.ReleasesPageUrl
+            : _latestReleaseUrl;
+        try
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            DialogService.ShowError("Hata", $"Bağlantı açılamadı: {ex.Message}");
+        }
     }
 
     private async Task RefreshBackupsAsync()
@@ -61,7 +144,7 @@ public partial class SettingsView : UserControl
                 return Task.CompletedTask;
             });
             if (exported != null)
-                MessageBox.Show($"Profil kaydedildi ({exported.AppliedTweakIds.Count} ayar).", "OptiCore", MessageBoxButton.OK, MessageBoxImage.Information);
+                DialogService.Toast($"Profil kaydedildi ({exported.AppliedTweakIds.Count} ayar).", ToastKind.Success);
         }
     }
 
@@ -74,11 +157,9 @@ public partial class SettingsView : UserControl
         };
         if (dlg.ShowDialog() != true) return;
 
-        var allowAdv = MessageBox.Show(
-            "Profil içindeki Gelişmiş ayarlar da uygulansın mı?",
+        var allowAdv = DialogService.Confirm(
             "Profil İçe Aktar",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Question) == MessageBoxResult.Yes;
+            "Profil içindeki Gelişmiş ayarlar da uygulansın mı?");
 
         await _host.RunBusyAsync("Profil uygulanıyor...", async _ =>
         {
@@ -87,11 +168,9 @@ public partial class SettingsView : UserControl
             await Dispatcher.InvokeAsync(() =>
             {
                 RefreshBackups();
-                MessageBox.Show(
-                    $"Profil uygulandı.\n• Uygulanan: {res.AppliedCount}\n• Atlanan gelişmiş: {res.SkippedAdvancedCount}\n• Uyumsuz: {res.SkippedInapplicableCount}",
-                    "OptiCore",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
+                DialogService.ShowSuccess(
+                    "Profil Uygulandı",
+                    $"Profil uygulandı.\n• Uygulanan: {res.AppliedCount}\n• Atlanan gelişmiş: {res.SkippedAdvancedCount}\n• Uyumsuz: {res.SkippedInapplicableCount}");
             });
         });
     }
@@ -106,7 +185,7 @@ public partial class SettingsView : UserControl
                 WingetGrid.ItemsSource = items;
                 UpgradeWingetBtn.IsEnabled = items.Count > 0;
                 if (items.Count == 0)
-                    MessageBox.Show("Güncellenebilir paket bulunamadı.", "OptiCore", MessageBoxButton.OK, MessageBoxImage.Information);
+                    DialogService.Toast("Güncellenebilir paket bulunamadı.", ToastKind.Info);
             });
         });
     }
@@ -119,11 +198,9 @@ public partial class SettingsView : UserControl
             await Dispatcher.InvokeAsync(async () =>
             {
                 await RefreshRuntimesAsync();
-                MessageBox.Show(
+                DialogService.Toast(
                     ok ? "Visual C++ Redistributable kurulumu/güncellemesi tamamlandı." : "winget ile kurulum tamamlanamadı.",
-                    "OptiCore",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
+                    ok ? ToastKind.Success : ToastKind.Warning);
             });
         });
     }
@@ -132,7 +209,7 @@ public partial class SettingsView : UserControl
     {
         if (WingetGrid.SelectedItem is not WingetUpdateItem item)
         {
-            MessageBox.Show("Listeden güncellenecek bir paket seçin.", "OptiCore", MessageBoxButton.OK, MessageBoxImage.Information);
+            DialogService.Toast("Listeden güncellenecek bir paket seçin.", ToastKind.Warning);
             return;
         }
 
@@ -144,19 +221,19 @@ public partial class SettingsView : UserControl
             {
                 WingetGrid.ItemsSource = refreshed;
                 UpgradeWingetBtn.IsEnabled = refreshed.Count > 0;
-                MessageBox.Show(
+                DialogService.Toast(
                     res.ExitCode == 0 ? $"{item.Name} güncellendi." : $"Güncelleme kodu: {res.ExitCode}",
-                    "winget",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
+                    res.ExitCode == 0 ? ToastKind.Success : ToastKind.Warning);
             });
         });
     }
 
     private async void RevertEverythingBtn_Click(object sender, RoutedEventArgs e)
     {
-        if (MessageBox.Show("OptiCore ile yapılan tüm değişiklikler geri alınacak. Onaylıyor musunuz?",
-            "Tümünü Geri Al", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+        if (!DialogService.Confirm(
+            "Tümünü Geri Al",
+            "OptiCore ile yapılan tüm değişiklikler geri alınacak. Onaylıyor musunuz?",
+            isDanger: true))
             return;
 
         await _host.RunBusyAsync("Ayarlar geri alınıyor...", async _ =>
@@ -166,7 +243,7 @@ public partial class SettingsView : UserControl
             await Dispatcher.InvokeAsync(() =>
             {
                 RefreshBackups();
-                MessageBox.Show("Tüm kayıtlı ayarlar geri alındı.", "OptiCore", MessageBoxButton.OK, MessageBoxImage.Information);
+                DialogService.Toast("Tüm kayıtlı ayarlar geri alındı.", ToastKind.Success);
             });
         });
     }
@@ -177,7 +254,10 @@ public partial class SettingsView : UserControl
         {
             var ok = RestorePointService.CreateRestorePoint(out var msg);
             await Dispatcher.InvokeAsync(() =>
-                MessageBox.Show(msg, ok ? "Başarılı" : "Uyarı", MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Warning));
+            {
+                if (ok) DialogService.Toast(msg, ToastKind.Success);
+                else DialogService.ShowWarning("Geri Yükleme Noktası", msg);
+            });
         });
     }
 
@@ -194,7 +274,7 @@ public partial class SettingsView : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Sistem Geri Yükleme açılamadı: {ex.Message}", "Hata", MessageBoxButton.OK, MessageBoxImage.Error);
+            DialogService.ShowError("Hata", $"Sistem Geri Yükleme açılamadı: {ex.Message}");
         }
     }
 
@@ -208,7 +288,7 @@ public partial class SettingsView : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Günlük dosyası açılamadı: {ex.Message}", "Hata", MessageBoxButton.OK, MessageBoxImage.Error);
+            DialogService.ShowError("Hata", $"Günlük dosyası açılamadı: {ex.Message}");
         }
     }
 

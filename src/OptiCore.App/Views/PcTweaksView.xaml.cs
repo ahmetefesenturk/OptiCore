@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using OptiCore.App.Controls;
+using OptiCore.App.Infrastructure;
 using OptiCore.Core.Infrastructure;
 using OptiCore.Core.Models;
 using OptiCore.Core.Services;
@@ -90,8 +91,7 @@ public partial class PcTweaksView : UserControl
         }
         catch
         {
-            MessageBox.Show("Windows Güvenliği → Cihaz Güvenliği → Çekirdek Yalıtımı menüsünden açabilirsiniz.",
-                "OptiCore", MessageBoxButton.OK, MessageBoxImage.Information);
+            DialogService.ShowInfo("OptiCore", "Windows Güvenliği → Cihaz Güvenliği → Çekirdek Yalıtımı menüsünden açabilirsiniz.");
         }
     }
 
@@ -108,11 +108,12 @@ public partial class PcTweaksView : UserControl
             _host.ReloadProfile();
             await Dispatcher.InvokeAsync(RefreshStates);
         });
+        DialogService.Toast("Önerilen PC ayarları uygulandı.", ToastKind.Success);
     }
 
     private async void RevertAllBtn_Click(object sender, RoutedEventArgs e)
     {
-        if (MessageBox.Show("Bu sayfadaki tüm ayarlar eski haline getirilecek. Onaylıyor musunuz?", "Geri Al", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (!DialogService.Confirm("Geri Al", "Bu sayfadaki tüm ayarlar eski haline getirilecek. Onaylıyor musunuz?", isDanger: true))
             return;
 
         await _host.RunBusyAsync("Ayarlar geri alınıyor...", async _ =>
@@ -125,5 +126,6 @@ public partial class PcTweaksView : UserControl
             _host.ReloadProfile();
             await Dispatcher.InvokeAsync(RefreshStates);
         });
+        DialogService.Toast("Sayfadaki ayarlar geri alındı.", ToastKind.Info);
     }
 }

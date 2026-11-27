@@ -6,12 +6,12 @@
         <StackPanel MaxWidth="1050">
             <DockPanel Margin="0,0,0,14">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="PC Hızlandır" FontSize="20" FontWeight="Bold" VerticalAlignment="Center"/>
+                    <TextBlock Text="{DynamicResource Str_PcTweaksTitle}" FontSize="20" FontWeight="Bold" VerticalAlignment="Center"/>
                     <controls:InfoBubble Tip="Güvenli ve Orta riskli ayarları tek tıkla açabilir veya Gelişmiş ayarları tek tek yönetebilirsiniz."/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Button Content="Önerilenleri Uygula" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Click="ApplyRecommendedBtn_Click"/>
-                    <Button Content="Hepsini Geri Al" Style="{StaticResource DangerButton}" Click="RevertAllBtn_Click"/>
+                    <Button Content="{DynamicResource Str_ApplyRecommended}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Click="ApplyRecommendedBtn_Click"/>
+                    <Button Content="{DynamicResource Str_RevertAllPage}" Style="{StaticResource DangerButton}" Click="RevertAllBtn_Click"/>
                 </StackPanel>
             </DockPanel>
 

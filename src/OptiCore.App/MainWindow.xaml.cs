@@ -7,8 +7,13 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Media.Effects;
 using System.Windows.Threading;
+using OptiCore.App.Infrastructure;
 using OptiCore.App.Views;
 using OptiCore.Core.Infrastructure;
 using OptiCore.Core.Models;
@@ -34,6 +39,7 @@ public partial class MainWindow : Window
     private bool _gpuBuilt;
     private bool _cleanupBuilt;
     private bool _diskBuilt;
+    private bool _isAdmin;
 
     private readonly DispatcherTimer _tickTimer;
     private PerformanceCounter? _cpuCounter;
@@ -52,6 +58,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         CheckAdminBanner();
+        LocalizationManager.LanguageChanged += _ => UpdateAdminBadgeText();
 
         _overviewView = new OverviewView(this);
         _pcTweaksView = new PcTweaksView(this);
@@ -67,21 +74,105 @@ public partial class MainWindow : Window
         _tickTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _tickTimer.Tick += TickTimer_Tick;
 
-        SourceInitialized += (_, _) => ApplyDarkTitleBar();
+        SourceInitialized += (_, _) => ApplyTitleBarTheme(ThemeManager.IsDark);
         Loaded += MainWindow_Loaded;
     }
 
-    private void ApplyDarkTitleBar()
+    public void ApplyTitleBarTheme(bool isDark)
     {
         try
         {
             var hwnd = new WindowInteropHelper(this).Handle;
             if (hwnd == IntPtr.Zero) return;
-            int dark = 1;
+            int dark = isDark ? 1 : 0;
             if (DwmSetWindowAttribute(hwnd, 20, ref dark, sizeof(int)) != 0)
                 DwmSetWindowAttribute(hwnd, 19, ref dark, sizeof(int));
         }
         catch { }
+    }
+
+    public void ShowToast(string message, ToastKind kind = ToastKind.Info, int durationMs = 3800)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.InvokeAsync(() => ShowToast(message, kind, durationMs));
+            return;
+        }
+
+        while (ToastHost.Children.Count >= 4)
+            ToastHost.Children.RemoveAt(0);
+
+        var accentKey = kind switch
+        {
+            ToastKind.Success => "SuccessBrush",
+            ToastKind.Warning => "WarningBrush",
+            ToastKind.Error => "DangerBrush",
+            _ => "AccentBrush"
+        };
+
+        var border = new Border
+        {
+            CornerRadius = new CornerRadius(8),
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(14, 10, 14, 10),
+            Margin = new Thickness(0, 8, 0, 0),
+            Cursor = Cursors.Hand,
+            Opacity = 0,
+            Effect = new DropShadowEffect
+            {
+                BlurRadius = 16,
+                ShadowDepth = 3,
+                Opacity = 0.35,
+                Color = Colors.Black
+            }
+        };
+        border.SetResourceReference(Border.BackgroundProperty, "BgToastBrush");
+        border.SetResourceReference(Border.BorderBrushProperty, "BorderSubtleBrush");
+
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(4) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+        var pill = new Border
+        {
+            CornerRadius = new CornerRadius(2),
+            Margin = new Thickness(0, 1, 0, 1)
+        };
+        pill.SetResourceReference(Border.BackgroundProperty, accentKey);
+        Grid.SetColumn(pill, 0);
+
+        var tb = new TextBlock
+        {
+            Text = message,
+            FontSize = 12.5,
+            Margin = new Thickness(10, 0, 0, 0),
+            TextWrapping = TextWrapping.Wrap,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        tb.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
+        Grid.SetColumn(tb, 1);
+
+        grid.Children.Add(pill);
+        grid.Children.Add(tb);
+        border.Child = grid;
+
+        ToastHost.Children.Add(border);
+
+        var fadeIn = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180));
+        border.BeginAnimation(OpacityProperty, fadeIn);
+
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(durationMs) };
+        void Dismiss()
+        {
+            timer.Stop();
+            var fadeOut = new DoubleAnimation(border.Opacity, 0, TimeSpan.FromMilliseconds(220));
+            fadeOut.Completed += (_, _) => ToastHost.Children.Remove(border);
+            border.BeginAnimation(OpacityProperty, fadeOut);
+        }
+
+        timer.Tick += (_, _) => Dismiss();
+        border.MouseLeftButtonUp += (_, _) => Dismiss();
+        timer.Start();
     }
 
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
@@ -149,7 +240,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             AppLogger.Error("Tek tıkla optimizasyon hatası", ex);
-            MessageBox.Show($"Optimizasyon sırasında hata oluştu:\n\n{ex.Message}", "OptiCore - Hata", MessageBoxButton.OK, MessageBoxImage.Error);
+            DialogService.ShowError("OptiCore - Hata", $"Optimizasyon sırasında hata oluştu:\n\n{ex.Message}");
             return null;
         }
         finally
@@ -174,11 +265,9 @@ public partial class MainWindow : Window
             App.SharedNetworkMonitor.Stop();
             var res = GameBoostService.PrepareForGaming();
             await Dispatcher.InvokeAsync(() =>
-                MessageBox.Show(
-                    $"Oyun Öncesi Hazırlık Tamamlandı!\n• Standby RAM temizlendi: {res.Memory.FreedMb:F0} MB açıldı\n• Arka plan Windows indirmeleri: {(res.DownloadsPaused ? "Duraklatıldı" : "Atlandı")}\n• DNS önbelleği: {(res.DnsFlushed ? "Temizlendi" : "Atlandı")}\n• Oyun işlemlerine müdahale edilmedi (Anti-Cheat güvenli)\n\nArtık OptiCore'u kapatıp oyuna geçebilirsiniz.",
-                    "OptiCore - Oyun Öncesi Hazır",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information));
+                DialogService.ShowSuccess(
+                    "Oyun Öncesi Hazır",
+                    $"Oyun Öncesi Hazırlık Tamamlandı!\n• Standby RAM temizlendi: {res.Memory.FreedMb:F0} MB açıldı\n• Arka plan Windows indirmeleri: {(res.DownloadsPaused ? "Duraklatıldı" : "Atlandı")}\n• DNS önbelleği: {(res.DnsFlushed ? "Temizlendi" : "Atlandı")}\n• Oyun işlemlerine müdahale edilmedi (Anti-Cheat güvenli)\n\nArtık OptiCore'u kapatıp oyuna geçebilirsiniz."));
         });
     }
 
@@ -186,8 +275,14 @@ public partial class MainWindow : Window
     {
         using var id = WindowsIdentity.GetCurrent();
         var principal = new WindowsPrincipal(id);
-        var isAdmin = principal.IsInRole(WindowsBuiltInRole.Administrator);
-        AdminBadgeText.Text = isAdmin ? "Yönetici • v2.1" : "Sınırlı Yetki • v2.1";
+        _isAdmin = principal.IsInRole(WindowsBuiltInRole.Administrator);
+        UpdateAdminBadgeText();
+    }
+
+    private void UpdateAdminBadgeText()
+    {
+        var key = _isAdmin ? "Str_AdminBadge" : "Str_LimitedBadge";
+        AdminBadgeText.Text = LocalizationManager.Get(key, _isAdmin ? "Yönetici • v2.2" : "Sınırlı Yetki • v2.2");
     }
 
     public void ReloadProfile()
@@ -377,7 +472,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             AppLogger.Error($"İşlem hatası ({initialMessage})", ex);
-            MessageBox.Show($"İşlem sırasında bir hata oluştu:\n\n{ex.Message}", "OptiCore - Hata", MessageBoxButton.OK, MessageBoxImage.Error);
+            DialogService.ShowError("OptiCore - Hata", $"İşlem sırasında bir hata oluştu:\n\n{ex.Message}");
         }
         finally
         {

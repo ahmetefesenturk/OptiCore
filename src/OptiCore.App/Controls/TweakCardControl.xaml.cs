@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using OptiCore.App.Infrastructure;
 using OptiCore.Core.Models;
 
 namespace OptiCore.App.Controls;
@@ -72,12 +73,11 @@ public partial class TweakCardControl : UserControl
 
         if (apply && Tweak.Risk == TweakRisk.Gelismis)
         {
-            var confirm = MessageBox.Show(
-                $"{Tweak.Title}\n\n{Tweak.WarningNote ?? Tweak.Description}\n\nBu gelişmiş ayarı uygulamak istiyor musunuz?",
+            var confirm = DialogService.Confirm(
                 "Gelişmiş Ayar Onayı",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning);
-            if (confirm != MessageBoxResult.Yes)
+                $"{Tweak.Title}\n\n{Tweak.WarningNote ?? Tweak.Description}\n\nBu gelişmiş ayarı uygulamak istiyor musunuz?",
+                isDanger: true);
+            if (!confirm)
             {
                 RefreshState();
                 return;
@@ -101,10 +101,14 @@ public partial class TweakCardControl : UserControl
             });
             RefreshState();
             StateChanged?.Invoke();
+            DialogService.Toast(
+                apply ? $"Uygulandı: {Tweak.Title}" : $"Geri alındı: {Tweak.Title}",
+                ToastKind.Success,
+                2600);
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Ayar uygulanırken hata oluştu:\n{ex.Message}", "OptiCore", MessageBoxButton.OK, MessageBoxImage.Error);
+            DialogService.ShowError("OptiCore", $"Ayar uygulanırken hata oluştu:\n{ex.Message}");
             RefreshState();
         }
         finally

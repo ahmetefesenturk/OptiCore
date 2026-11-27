@@ -4,19 +4,19 @@
     <Border Style="{StaticResource CardBorder}" Padding="12,9" Margin="0,0,0,12">
         <DockPanel>
             <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="10,0,0,0">
-                <Button x:Name="FilterAllBtn" Content="Tümü" Style="{StaticResource PrimaryButton}" Padding="10,5" FontSize="12" Margin="0,0,6,0" Tag="All" Click="FilterPill_Click"/>
-                <Button x:Name="FilterSafeBtn" Content="Güvenli" Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="12" Margin="0,0,6,0" Tag="Safe" Click="FilterPill_Click"/>
-                <Button x:Name="FilterMedBtn" Content="Orta" Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="12" Margin="0,0,6,0" Tag="Medium" Click="FilterPill_Click"/>
-                <Button x:Name="FilterAdvBtn" Content="Gelişmiş" Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="12" Margin="0,0,6,0" Tag="Advanced" Click="FilterPill_Click"/>
-                <Button x:Name="FilterAppliedBtn" Content="Aktif" Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="12" Margin="0,0,10,0" Tag="Applied" Click="FilterPill_Click"/>
-                <TextBlock x:Name="MatchCountText" Text="0 ayar" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center" MinWidth="54" TextAlignment="Right"/>
+                <Button x:Name="FilterAllBtn" Content="{DynamicResource Str_FilterAll}" Style="{StaticResource PrimaryButton}" Padding="10,5" FontSize="12" Margin="0,0,6,0" Tag="All" Click="FilterPill_Click"/>
+                <Button x:Name="FilterSafeBtn" Content="{DynamicResource Str_FilterSafe}" Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="12" Margin="0,0,6,0" Tag="Safe" Click="FilterPill_Click"/>
+                <Button x:Name="FilterMedBtn" Content="{DynamicResource Str_FilterMedium}" Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="12" Margin="0,0,6,0" Tag="Medium" Click="FilterPill_Click"/>
+                <Button x:Name="FilterAdvBtn" Content="{DynamicResource Str_FilterAdvanced}" Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="12" Margin="0,0,6,0" Tag="Advanced" Click="FilterPill_Click"/>
+                <Button x:Name="FilterAppliedBtn" Content="{DynamicResource Str_FilterApplied}" Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="12" Margin="0,0,10,0" Tag="Applied" Click="FilterPill_Click"/>
+                <TextBlock x:Name="MatchCountText" Text="0 / 0" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center" MinWidth="54" TextAlignment="Right"/>
             </StackPanel>
 
             <Grid>
                 <TextBox x:Name="SearchBox" Padding="10,6,30,6" TextChanged="SearchBox_TextChanged"/>
                 <TextBlock x:Name="PlaceholderText"
-                           Text="Ayarlarda ara (ad veya açıklama)..."
-                           Foreground="{StaticResource TextSecondaryBrush}"
+                           Text="{DynamicResource Str_SearchPlaceholder}"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
                            IsHitTestVisible="False"
                            VerticalAlignment="Center"
                            Margin="11,0,30,0"

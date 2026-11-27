@@ -1,0 +1,78 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- Navigation -->
+    <sys:String x:Key="Str_NavOverview">Overview</sys:String>
+    <sys:String x:Key="Str_NavPc">PC Tweaks</sys:String>
+    <sys:String x:Key="Str_NavNetwork">Network &amp; Ping</sys:String>
+    <sys:String x:Key="Str_NavGpu">GPU &amp; Games</sys:String>
+    <sys:String x:Key="Str_NavCleanup">Cleanup</sys:String>
+    <sys:String x:Key="Str_NavDisk">Disk Analyzer</sys:String>
+    <sys:String x:Key="Str_NavRepair">Repair</sys:String>
+    <sys:String x:Key="Str_NavSettings">Settings &amp; Revert</sys:String>
+
+    <!-- Common -->
+    <sys:String x:Key="Str_BusyTitle">Working</sys:String>
+    <sys:String x:Key="Str_Wait">Please wait...</sys:String>
+    <sys:String x:Key="Str_Cancel">Cancel</sys:String>
+    <sys:String x:Key="Str_Refresh">Refresh</sys:String>
+    <sys:String x:Key="Str_Ok">OK</sys:String>
+    <sys:String x:Key="Str_Yes">Yes</sys:String>
+    <sys:String x:Key="Str_No">No</sys:String>
+    <sys:String x:Key="Str_AdminBadge">Administrator • v2.2</sys:String>
+    <sys:String x:Key="Str_LimitedBadge">Standard User • v2.2</sys:String>
+
+    <!-- Overview -->
+    <sys:String x:Key="Str_OverviewTitle">Overview</sys:String>
+    <sys:String x:Key="Str_PreGamePrep">Prepare for Gaming</sys:String>
+    <sys:String x:Key="Str_OneClickOpt">One-Click Optimize</sys:String>
+    <sys:String x:Key="Str_WorkProfile">Work Profile</sys:String>
+    <sys:String x:Key="Str_ProfileGaming">Gaming</sys:String>
+    <sys:String x:Key="Str_ProfileDev">Developer</sys:String>
+    <sys:String x:Key="Str_ProfileBalanced">Balanced</sys:String>
+    <sys:String x:Key="Str_Hardware">Hardware</sys:String>
+    <sys:String x:Key="Str_SystemStatus">System Status</sys:String>
+
+    <!-- Tweaks & Filter -->
+    <sys:String x:Key="Str_PcTweaksTitle">PC Tweaks</sys:String>
+    <sys:String x:Key="Str_ApplyRecommended">Apply Recommended</sys:String>
+    <sys:String x:Key="Str_RevertAllPage">Revert All</sys:String>
+    <sys:String x:Key="Str_FilterAll">All</sys:String>
+    <sys:String x:Key="Str_FilterSafe">Safe</sys:String>
+    <sys:String x:Key="Str_FilterMedium">Medium</sys:String>
+    <sys:String x:Key="Str_FilterAdvanced">Advanced</sys:String>
+    <sys:String x:Key="Str_FilterApplied">Active</sys:String>
+    <sys:String x:Key="Str_SearchPlaceholder">Search tweaks (name or description)...</sys:String>
+
+    <!-- Network / GPU / Cleanup / Disk / Repair -->
+    <sys:String x:Key="Str_NetworkTitle">Network &amp; Ping</sys:String>
+    <sys:String x:Key="Str_ImprovePing">Improve Ping</sys:String>
+    <sys:String x:Key="Str_GpuGamesTitle">GPU &amp; Games</sys:String>
+    <sys:String x:Key="Str_ScanGames">Scan Games (Steam/Epic/Riot/Xbox)</sys:String>
+    <sys:String x:Key="Str_CleanupTitle">Cleanup</sys:String>
+    <sys:String x:Key="Str_DiskTitle">Disk Analyzer</sys:String>
+    <sys:String x:Key="Str_ScanAllDrives">Scan All Drives</sys:String>
+    <sys:String x:Key="Str_RepairTitle">Repair</sys:String>
+
+    <!-- Settings -->
+    <sys:String x:Key="Str_SettingsTitle">Settings &amp; Revert</sys:String>
+    <sys:String x:Key="Str_AppearanceLang">Appearance &amp; Language</sys:String>
+    <sys:String x:Key="Str_ThemeLabel">Theme:</sys:String>
+    <sys:String x:Key="Str_ThemeDark">Dark</sys:String>
+    <sys:String x:Key="Str_ThemeLight">Light</sys:String>
+    <sys:String x:Key="Str_LanguageLabel">Language:</sys:String>
+    <sys:String x:Key="Str_UpdateSection">Version &amp; Updates</sys:String>
+    <sys:String x:Key="Str_CheckUpdates">Check for Updates</sys:String>
+    <sys:String x:Key="Str_OpenReleasePage">Open Release Page</sys:String>
+    <sys:String x:Key="Str_BackupProfile">Backup &amp; Profile</sys:String>
+    <sys:String x:Key="Str_RevertEverything">Revert Everything</sys:String>
+    <sys:String x:Key="Str_CreateRestorePoint">Restore Point</sys:String>
+    <sys:String x:Key="Str_OpenSystemRestore">System Restore</sys:String>
+    <sys:String x:Key="Str_OpenLogFile">Open Log File</sys:String>
+    <sys:String x:Key="Str_ExportProfile">Export Profile</sys:String>
+    <sys:String x:Key="Str_ImportProfile">Import Profile</sys:String>
+    <sys:String x:Key="Str_RuntimeUpdates">Runtime &amp; Updates</sys:String>
+    <sys:String x:Key="Str_BackupList">Modified Settings (Backup History)</sys:String>
+
+</ResourceDictionary>

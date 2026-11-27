@@ -15,8 +15,8 @@
                 <Border x:Name="RiskBadge" CornerRadius="4" Padding="6,2" Margin="8,0,0,0" VerticalAlignment="Center">
                     <TextBlock x:Name="RiskText" FontSize="11" FontWeight="SemiBold"/>
                 </Border>
-                <Border x:Name="RebootBadge" Visibility="Collapsed" Background="#1F242D" BorderBrush="#343B4B" BorderThickness="1" CornerRadius="4" Padding="6,2" Margin="6,0,0,0" VerticalAlignment="Center">
-                    <TextBlock Text="Yeniden Başlatma" FontSize="10.5" Foreground="#8D96A8"/>
+                <Border x:Name="RebootBadge" Visibility="Collapsed" Background="{DynamicResource BadgeNeutralBgBrush}" BorderBrush="{DynamicResource BadgeNeutralBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="6,2" Margin="6,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="Yeniden Başlatma" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
                 </Border>
             </WrapPanel>
 

@@ -4,23 +4,52 @@
              xmlns:controls="clr-namespace:OptiCore.App.Controls">
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24">
         <StackPanel MaxWidth="1100">
-            <TextBlock Text="Ayarlar &amp; Geri Al" FontSize="20" FontWeight="Bold" Margin="0,0,0,14"/>
+            <TextBlock Text="{DynamicResource Str_SettingsTitle}" FontSize="20" FontWeight="Bold" Margin="0,0,0,14"/>
+
+            <!-- Appearance, Language & Update Check -->
+            <Border Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <TextBlock Text="{DynamicResource Str_AppearanceLang}" FontSize="14.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <controls:InfoBubble Tip="Uygulama temasını (Koyu / Açık) ve arayüz dilini (TR / EN) değiştirir. Seçiminiz kaydedilir."/>
+                    </StackPanel>
+
+                    <DockPanel Margin="0,0,0,10">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{DynamicResource Str_ThemeLabel}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <Button x:Name="ThemeDarkBtn" Content="{DynamicResource Str_ThemeDark}" Style="{StaticResource PrimaryButton}" Padding="12,5" Margin="0,0,6,0" Click="ThemeDarkBtn_Click"/>
+                            <Button x:Name="ThemeLightBtn" Content="{DynamicResource Str_ThemeLight}" Style="{StaticResource SecondaryButton}" Padding="12,5" Margin="0,0,22,0" Click="ThemeLightBtn_Click"/>
+
+                            <TextBlock Text="{DynamicResource Str_LanguageLabel}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <Button x:Name="LangTrBtn" Content="Türkçe" Style="{StaticResource PrimaryButton}" Padding="12,5" Margin="0,0,6,0" Click="LangTrBtn_Click"/>
+                            <Button x:Name="LangEnBtn" Content="English" Style="{StaticResource SecondaryButton}" Padding="12,5" Click="LangEnBtn_Click"/>
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Button x:Name="CheckUpdatesBtn" Content="{DynamicResource Str_CheckUpdates}" Style="{StaticResource SecondaryButton}" Padding="12,6" Click="CheckUpdatesBtn_Click"/>
+                            <Button x:Name="OpenReleaseBtn" Content="{DynamicResource Str_OpenReleasePage}" Style="{StaticResource PrimaryButton}" Padding="12,6" Margin="8,0,0,0" Visibility="Collapsed" Click="OpenReleaseBtn_Click"/>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <TextBlock x:Name="UpdateStatusText" Text="OptiCore v2.2.0 • İsteğe bağlı sürüm kontrolü (arka planda otomatik istek gönderilmez)" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12"/>
+                </StackPanel>
+            </Border>
 
             <!-- Backup, Restore & Profile -->
             <Border Style="{StaticResource CardBorder}">
                 <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                        <TextBlock Text="Yedek &amp; Profil" FontSize="14.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <TextBlock Text="{DynamicResource Str_BackupProfile}" FontSize="14.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
                         <controls:InfoBubble Tip="OptiCore tarafından değiştirilen tüm ayarların ilk orijinal hali kaydedilir; istediğiniz zaman tek tıkla geri alabilirsiniz."/>
                     </StackPanel>
                     <WrapPanel>
-                        <Button Content="Tümünü Geri Al" Style="{StaticResource DangerButton}" Margin="0,0,8,6" Click="RevertEverythingBtn_Click"/>
-                        <Button Content="Geri Yükleme Noktası" Style="{StaticResource PrimaryButton}" Margin="0,0,8,6" Click="CreateRestorePointBtn_Click"/>
-                        <Button Content="Sistem Geri Yükleme" Style="{StaticResource SecondaryButton}" Margin="0,0,8,6" Click="OpenSystemRestoreBtn_Click"/>
-                        <Button Content="Günlük Dosyası" Style="{StaticResource SecondaryButton}" Margin="0,0,8,6" Click="OpenLogFileBtn_Click"/>
-                        <Button Content="Profili Dışa Aktar" Style="{StaticResource SecondaryButton}" Margin="0,0,8,6" Click="ExportProfileBtn_Click"/>
-                        <Button Content="Profili İçe Aktar" Style="{StaticResource SecondaryButton}" Margin="0,0,8,6" Click="ImportProfileBtn_Click"/>
-                        <Button Content="Yenile" Style="{StaticResource SecondaryButton}" Margin="0,0,0,6" Click="RefreshBackupsBtn_Click"/>
+                        <Button Content="{DynamicResource Str_RevertEverything}" Style="{StaticResource DangerButton}" Margin="0,0,8,6" Click="RevertEverythingBtn_Click"/>
+                        <Button Content="{DynamicResource Str_CreateRestorePoint}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,6" Click="CreateRestorePointBtn_Click"/>
+                        <Button Content="{DynamicResource Str_OpenSystemRestore}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,6" Click="OpenSystemRestoreBtn_Click"/>
+                        <Button Content="{DynamicResource Str_OpenLogFile}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,6" Click="OpenLogFileBtn_Click"/>
+                        <Button Content="{DynamicResource Str_ExportProfile}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,6" Click="ExportProfileBtn_Click"/>
+                        <Button Content="{DynamicResource Str_ImportProfile}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,6" Click="ImportProfileBtn_Click"/>
+                        <Button Content="{DynamicResource Str_Refresh}" Style="{StaticResource SecondaryButton}" Margin="0,0,0,6" Click="RefreshBackupsBtn_Click"/>
                     </WrapPanel>
                 </StackPanel>
             </Border>
@@ -31,10 +60,10 @@
                     <DockPanel Margin="0,0,0,8">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="Runtime &amp; Güncellemeler" FontSize="14.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <TextBlock Text="{DynamicResource Str_RuntimeUpdates}" FontSize="14.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                 <controls:InfoBubble Tip="Oyunlar için gerekli Visual C++ / DirectX bileşenlerini kontrol eder ve winget ile güncellenebilir paketleri listeler."/>
                             </StackPanel>
-                            <TextBlock x:Name="RuntimeSummaryText" Text="Kontrol ediliyor..." Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,4,0,0"/>
+                            <TextBlock x:Name="RuntimeSummaryText" Text="Kontrol ediliyor..." Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,4,0,0"/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center">
                             <Button x:Name="InstallVcBtn" Content="VC++ Kur / Onar" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="InstallVcBtn_Click"
@@ -57,7 +86,7 @@
             <!-- Backed Up Items -->
             <Border Style="{StaticResource CardBorder}">
                 <StackPanel>
-                    <TextBlock Text="Değiştirilen Ayarlar (Yedek Listesi)" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                    <TextBlock Text="{DynamicResource Str_BackupList}" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,8"/>
                     <DataGrid x:Name="BackupsGrid" MaxHeight="320">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Tür" Binding="{Binding Kind}" Width="110"/>
@@ -67,7 +96,7 @@
                             <DataGridTextColumn Header="Tarih" Binding="{Binding CapturedAtLocal, StringFormat=dd.MM.yyyy HH:mm}" Width="120"/>
                         </DataGrid.Columns>
                     </DataGrid>
-                    <TextBlock x:Name="LogPathText" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" Margin="0,8,0,0"/>
+                    <TextBlock x:Name="LogPathText" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="0,8,0,0"/>
                 </StackPanel>
             </Border>
         </StackPanel>

@@ -5,8 +5,8 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24">
         <StackPanel MaxWidth="1100">
             <StackPanel Margin="0,0,0,14">
-                <TextBlock Text="GPU &amp; Oyunlar" FontSize="20" FontWeight="Bold"/>
-                <TextBlock x:Name="GpuHeaderText" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,0"/>
+                <TextBlock Text="{DynamicResource Str_GpuGamesTitle}" FontSize="20" FontWeight="Bold"/>
+                <TextBlock x:Name="GpuHeaderText" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,0"/>
             </StackPanel>
 
             <!-- Per-process GPU Monitor -->
@@ -53,7 +53,7 @@
                             <controls:InfoBubble Tip="Listeye eklenen oyunlar Windows DirectX ayarında Yüksek Performans GPU'ya ve QoS DSCP 46 paket önceliği listesine atanır."/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
-                            <Button Content="Oyunları Tara (Steam/Epic/Riot/Xbox)" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="ScanSteamBtn_Click"/>
+                            <Button Content="{DynamicResource Str_ScanGames}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="ScanSteamBtn_Click"/>
                             <Button Content=".exe Ekle" Style="{StaticResource PrimaryButton}" Click="AddGameExeBtn_Click"/>
                         </StackPanel>
                     </DockPanel>

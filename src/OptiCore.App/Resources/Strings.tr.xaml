@@ -1,0 +1,78 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- Navigation -->
+    <sys:String x:Key="Str_NavOverview">Genel Bakış</sys:String>
+    <sys:String x:Key="Str_NavPc">PC Hızlandır</sys:String>
+    <sys:String x:Key="Str_NavNetwork">İnternet &amp; Ping</sys:String>
+    <sys:String x:Key="Str_NavGpu">GPU &amp; Oyunlar</sys:String>
+    <sys:String x:Key="Str_NavCleanup">Temizlik</sys:String>
+    <sys:String x:Key="Str_NavDisk">Disk Analizi</sys:String>
+    <sys:String x:Key="Str_NavRepair">Onarım</sys:String>
+    <sys:String x:Key="Str_NavSettings">Ayarlar &amp; Geri Al</sys:String>
+
+    <!-- Common -->
+    <sys:String x:Key="Str_BusyTitle">İşlem Yürütülüyor</sys:String>
+    <sys:String x:Key="Str_Wait">Lütfen bekleyin...</sys:String>
+    <sys:String x:Key="Str_Cancel">İptal</sys:String>
+    <sys:String x:Key="Str_Refresh">Yenile</sys:String>
+    <sys:String x:Key="Str_Ok">Tamam</sys:String>
+    <sys:String x:Key="Str_Yes">Evet</sys:String>
+    <sys:String x:Key="Str_No">Hayır</sys:String>
+    <sys:String x:Key="Str_AdminBadge">Yönetici • v2.2</sys:String>
+    <sys:String x:Key="Str_LimitedBadge">Sınırlı Yetki • v2.2</sys:String>
+
+    <!-- Overview -->
+    <sys:String x:Key="Str_OverviewTitle">Genel Bakış</sys:String>
+    <sys:String x:Key="Str_PreGamePrep">Oyun Öncesi Hazırla</sys:String>
+    <sys:String x:Key="Str_OneClickOpt">Tek Tıkla Optimize Et</sys:String>
+    <sys:String x:Key="Str_WorkProfile">Çalışma Profili</sys:String>
+    <sys:String x:Key="Str_ProfileGaming">Oyun</sys:String>
+    <sys:String x:Key="Str_ProfileDev">Geliştirici</sys:String>
+    <sys:String x:Key="Str_ProfileBalanced">Dengeli</sys:String>
+    <sys:String x:Key="Str_Hardware">Donanım</sys:String>
+    <sys:String x:Key="Str_SystemStatus">Sistem Durumu</sys:String>
+
+    <!-- Tweaks & Filter -->
+    <sys:String x:Key="Str_PcTweaksTitle">PC Hızlandır</sys:String>
+    <sys:String x:Key="Str_ApplyRecommended">Önerilenleri Uygula</sys:String>
+    <sys:String x:Key="Str_RevertAllPage">Hepsini Geri Al</sys:String>
+    <sys:String x:Key="Str_FilterAll">Tümü</sys:String>
+    <sys:String x:Key="Str_FilterSafe">Güvenli</sys:String>
+    <sys:String x:Key="Str_FilterMedium">Orta</sys:String>
+    <sys:String x:Key="Str_FilterAdvanced">Gelişmiş</sys:String>
+    <sys:String x:Key="Str_FilterApplied">Aktif</sys:String>
+    <sys:String x:Key="Str_SearchPlaceholder">Ayarlarda ara (ad veya açıklama)...</sys:String>
+
+    <!-- Network / GPU / Cleanup / Disk / Repair -->
+    <sys:String x:Key="Str_NetworkTitle">İnternet &amp; Ping</sys:String>
+    <sys:String x:Key="Str_ImprovePing">Ping'i İyileştir</sys:String>
+    <sys:String x:Key="Str_GpuGamesTitle">GPU &amp; Oyunlar</sys:String>
+    <sys:String x:Key="Str_ScanGames">Oyunları Tara (Steam/Epic/Riot/Xbox)</sys:String>
+    <sys:String x:Key="Str_CleanupTitle">Temizlik</sys:String>
+    <sys:String x:Key="Str_DiskTitle">Disk Analizi</sys:String>
+    <sys:String x:Key="Str_ScanAllDrives">Tüm Diskleri Tara</sys:String>
+    <sys:String x:Key="Str_RepairTitle">Onarım</sys:String>
+
+    <!-- Settings -->
+    <sys:String x:Key="Str_SettingsTitle">Ayarlar &amp; Geri Al</sys:String>
+    <sys:String x:Key="Str_AppearanceLang">Görünüm &amp; Dil</sys:String>
+    <sys:String x:Key="Str_ThemeLabel">Tema:</sys:String>
+    <sys:String x:Key="Str_ThemeDark">Koyu</sys:String>
+    <sys:String x:Key="Str_ThemeLight">Açık</sys:String>
+    <sys:String x:Key="Str_LanguageLabel">Dil:</sys:String>
+    <sys:String x:Key="Str_UpdateSection">Sürüm &amp; Güncelleme</sys:String>
+    <sys:String x:Key="Str_CheckUpdates">Güncelleme Kontrol Et</sys:String>
+    <sys:String x:Key="Str_OpenReleasePage">İndirme Sayfasını Aç</sys:String>
+    <sys:String x:Key="Str_BackupProfile">Yedek &amp; Profil</sys:String>
+    <sys:String x:Key="Str_RevertEverything">Tümünü Geri Al</sys:String>
+    <sys:String x:Key="Str_CreateRestorePoint">Geri Yükleme Noktası</sys:String>
+    <sys:String x:Key="Str_OpenSystemRestore">Sistem Geri Yükleme</sys:String>
+    <sys:String x:Key="Str_OpenLogFile">Günlük Dosyası</sys:String>
+    <sys:String x:Key="Str_ExportProfile">Profili Dışa Aktar</sys:String>
+    <sys:String x:Key="Str_ImportProfile">Profili İçe Aktar</sys:String>
+    <sys:String x:Key="Str_RuntimeUpdates">Runtime &amp; Güncellemeler</sys:String>
+    <sys:String x:Key="Str_BackupList">Değiştirilen Ayarlar (Yedek Listesi)</sys:String>
+
+</ResourceDictionary>

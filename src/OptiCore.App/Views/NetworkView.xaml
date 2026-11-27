@@ -6,11 +6,11 @@
         <StackPanel MaxWidth="1100">
             <DockPanel Margin="0,0,0,14">
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="İnternet &amp; Ping" FontSize="20" FontWeight="Bold"/>
-                    <TextBlock x:Name="AdapterSummaryText" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,0"/>
+                    <TextBlock Text="{DynamicResource Str_NetworkTitle}" FontSize="20" FontWeight="Bold"/>
+                    <TextBlock x:Name="AdapterSummaryText" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,0"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Button Content="Ping'i İyileştir" Style="{StaticResource PrimaryButton}" Click="ImprovePingBtn_Click"/>
+                    <Button Content="{DynamicResource Str_ImprovePing}" Style="{StaticResource PrimaryButton}" Click="ImprovePingBtn_Click"/>
                     <controls:InfoBubble Tip="Önce ping ölçer, ardından önerilen ağ ayarlarını uygular, DNS önbelleğini temizler ve sonucu karşılaştırır."/>
                 </StackPanel>
             </DockPanel>

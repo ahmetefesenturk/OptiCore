@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
+using OptiCore.App.Infrastructure;
 using OptiCore.Core.Infrastructure;
 using OptiCore.Core.Services;
 
@@ -61,11 +62,9 @@ public partial class CleanupView : UserControl
         {
             var res = await StorageHealthService.RunSsdTrimAsync(progress);
             await Dispatcher.InvokeAsync(() =>
-                MessageBox.Show(
+                DialogService.Toast(
                     res.ExitCode == 0 ? "SSD TRIM başarıyla tamamlandı." : $"TRIM tamamlandı (Çıkış kodu: {res.ExitCode}).",
-                    "SSD TRIM",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information));
+                    res.ExitCode == 0 ? ToastKind.Success : ToastKind.Warning));
         });
     }
 
@@ -87,11 +86,9 @@ public partial class CleanupView : UserControl
             await Dispatcher.InvokeAsync(() =>
             {
                 RefreshRamLabel();
-                MessageBox.Show(
-                    $"RAM temizlendi.\n\nÖnceki Boş: {res.Before.AvailableGb:F2} GB\nSonraki Boş: {res.After.AvailableGb:F2} GB\nAçılan: {res.FreedMb:F0} MB",
-                    "RAM Temizlendi",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
+                DialogService.Toast(
+                    $"RAM temizlendi: {res.FreedMb:F0} MB açıldı (Boş: {res.After.AvailableGb:F2} GB).",
+                    ToastKind.Success);
             });
         });
     }
@@ -124,11 +121,9 @@ public partial class CleanupView : UserControl
                 DiskGrid.ItemsSource = null;
                 DiskGrid.ItemsSource = _scannedItems;
                 DiskTotalText.Text = $"Kalan: {CleanCategoryItem.FormatBytes(_scannedItems.Sum(i => i.SizeBytes))}";
-                MessageBox.Show(
-                    $"Temizlik tamamlandı.\n\nSilinen: {CleanCategoryItem.FormatBytes(res.DeletedBytes)} ({res.DeletedFiles} dosya)\nAtlanan: {res.SkippedFiles}",
+                DialogService.ShowSuccess(
                     "Disk Temizliği",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
+                    $"Temizlik tamamlandı.\n\nSilinen: {CleanCategoryItem.FormatBytes(res.DeletedBytes)} ({res.DeletedFiles} dosya)\nAtlanan: {res.SkippedFiles}");
             });
         });
     }
@@ -147,15 +142,14 @@ public partial class CleanupView : UserControl
         var count = _scannedBloat.Count(b => b.IsSelected);
         if (count == 0)
         {
-            MessageBox.Show("Kaldırmak için listeden en az bir uygulama seçin.", "OptiCore", MessageBoxButton.OK, MessageBoxImage.Information);
+            DialogService.Toast("Kaldırmak için listeden en az bir uygulama seçin.", ToastKind.Warning);
             return;
         }
 
-        if (MessageBox.Show(
-            $"Seçili {count} Windows uygulaması kaldırılacak.\n\nKaldırılan uygulamalar gerekirse Microsoft Store üzerinden yeniden yüklenebilir. Devam edilsin mi?",
+        if (!DialogService.Confirm(
             "Windows Uygulamalarını Kaldır",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Question) != MessageBoxResult.Yes)
+            $"Seçili {count} Windows uygulaması kaldırılacak.\n\nKaldırılan uygulamalar gerekirse Microsoft Store üzerinden yeniden yüklenebilir. Devam edilsin mi?",
+            isDanger: true))
             return;
 
         BloatwareRemoveResult? res = null;
@@ -169,11 +163,11 @@ public partial class CleanupView : UserControl
         if (res != null)
         {
             var errNote = res.Errors.Count > 0 ? $"\n\nNotlar:\n• {string.Join("\n• ", res.Errors.Take(4))}" : "";
-            MessageBox.Show(
-                $"İşlem tamamlandı.\n\nKaldırılan: {res.RemovedCount}\nKaldırılamayan: {res.FailedCount}{errNote}",
-                "Windows Gereksiz Uygulamaları",
-                MessageBoxButton.OK,
-                res.FailedCount == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
+            var msg = $"İşlem tamamlandı.\n\nKaldırılan: {res.RemovedCount}\nKaldırılamayan: {res.FailedCount}{errNote}";
+            if (res.FailedCount == 0)
+                DialogService.ShowSuccess("Windows Gereksiz Uygulamaları", msg);
+            else
+                DialogService.ShowWarning("Windows Gereksiz Uygulamaları", msg);
         }
     }
 
@@ -206,7 +200,7 @@ public partial class CleanupView : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Başlangıç Ayarı Hatası", MessageBoxButton.OK, MessageBoxImage.Error);
+            DialogService.ShowError("Başlangıç Ayarı Hatası", ex.Message);
             _ = RefreshStartupListAsync();
         }
     }
@@ -254,18 +248,17 @@ public partial class CleanupView : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Konum açılamadı: {ex.Message}", "Hata", MessageBoxButton.OK, MessageBoxImage.Warning);
+            DialogService.ShowWarning("Hata", $"Konum açılamadı: {ex.Message}");
         }
     }
 
     private async void RecycleLargeFileBtn_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: string path } || !File.Exists(path)) return;
-        if (MessageBox.Show(
-            $"Bu dosya Geri Dönüşüm Kutusuna taşınacak:\n\n{path}\n\nDevam edilsin mi?",
+        if (!DialogService.Confirm(
             "Geri Dönüşüm Kutusuna Taşı",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Question) != MessageBoxResult.Yes)
+            $"Bu dosya Geri Dönüşüm Kutusuna taşınacak:\n\n{path}\n\nDevam edilsin mi?",
+            isDanger: true))
             return;
 
         try
@@ -276,10 +269,11 @@ public partial class CleanupView : UserControl
                 .ToList();
             LargeFilesGrid.ItemsSource = current;
             LargeFileStatusText.Text = $"{_largeFileRoot} • {current.Count} dosya listeleniyor ({CleanCategoryItem.FormatBytes(current.Sum(f => f.SizeBytes))})";
+            DialogService.Toast("Dosya Geri Dönüşüm Kutusuna taşındı.", ToastKind.Success);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Dosya Taşınamadı", MessageBoxButton.OK, MessageBoxImage.Error);
+            DialogService.ShowError("Dosya Taşınamadı", ex.Message);
         }
         await Task.CompletedTask;
     }

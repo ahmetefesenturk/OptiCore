@@ -10,14 +10,14 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,14">
-            <TextBlock Text="Onarım" FontSize="20" FontWeight="Bold" VerticalAlignment="Center"/>
+            <TextBlock Text="{DynamicResource Str_RepairTitle}" FontSize="20" FontWeight="Bold" VerticalAlignment="Center"/>
             <controls:InfoBubble Tip="Bozuk Windows sistem dosyalarını, güncellemeleri ve ağ yığınını resmi Microsoft araçlarıyla onarır."/>
         </StackPanel>
 
         <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,14" x:Name="ButtonsGrid">
             <Button Style="{StaticResource PrimaryButton}" Margin="0,0,8,8" Click="FullRepairBtn_Click"
                     ToolTip="Sırasıyla SFC -> DISM -> SFC çalıştırarak tam sistem onarımı yapar.">
-                <TextBlock Text="Tam Onarım" Foreground="#0B0E14" FontWeight="Bold" TextAlignment="Center"/>
+                <TextBlock Text="Tam Onarım" Foreground="{DynamicResource TextOnAccentBrush}" FontWeight="Bold" TextAlignment="Center"/>
             </Button>
             <Button Style="{StaticResource SecondaryButton}" Margin="4,0,4,8" Click="SfcBtn_Click"
                     ToolTip="Eksik veya bozuk Windows sistem dosyalarını tarayıp onarır (sfc /scannow).">
@@ -64,7 +64,7 @@
                          FontFamily="Cascadia Mono, Consolas"
                          FontSize="12"
                          TextWrapping="Wrap"
-                         Background="#0D0F13"/>
+                         Background="{DynamicResource BgConsoleBrush}"/>
             </DockPanel>
         </Border>
     </Grid>

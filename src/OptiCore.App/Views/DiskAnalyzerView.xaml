@@ -14,13 +14,13 @@
         <!-- Header -->
         <DockPanel Grid.Row="0" Margin="0,0,0,12">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="Disk Analizi" FontSize="20" FontWeight="Bold" VerticalAlignment="Center"/>
+                <TextBlock Text="{DynamicResource Str_DiskTitle}" FontSize="20" FontWeight="Bold" VerticalAlignment="Center"/>
                 <controls:InfoBubble Tip="Tüm diskleri tarayarak hangi klasör ve dosyaların ne kadar yer kapladığını gösterir. Klasöre çift tıklayarak içine girebilir, sağ tıklayarak konumunu açabilir veya Geri Dönüşüm Kutusuna taşıyabilirsiniz."/>
             </StackPanel>
             <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center">
-                <Button x:Name="CancelScanBtn" Content="İptal" Style="{StaticResource DangerButton}"
+                <Button x:Name="CancelScanBtn" Content="{DynamicResource Str_Cancel}" Style="{StaticResource DangerButton}"
                         Visibility="Collapsed" Margin="0,0,8,0" Click="CancelScanBtn_Click"/>
-                <Button x:Name="ScanAllBtn" Content="Tüm Diskleri Tara" Style="{StaticResource PrimaryButton}" Click="ScanAllBtn_Click"/>
+                <Button x:Name="ScanAllBtn" Content="{DynamicResource Str_ScanAllDrives}" Style="{StaticResource PrimaryButton}" Click="ScanAllBtn_Click"/>
             </StackPanel>
         </DockPanel>
 
@@ -44,7 +44,7 @@
                             </Grid>
                             <ProgressBar Minimum="0" Maximum="100" Value="{Binding UsedPercent, Mode=OneWay}"
                                          Height="5" Margin="0,7,0,6"
-                                         Foreground="{StaticResource AccentBrush}" Background="#232834" BorderThickness="0"/>
+                                         Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource BgProgressTrackBrush}" BorderThickness="0"/>
                             <TextBlock Text="{Binding UsageSummary}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
                         </StackPanel>
                     </Border>
@@ -63,7 +63,7 @@
                            FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                 <ProgressBar x:Name="ScanProgressBar" Grid.Column="1" Width="160" Height="5" IsIndeterminate="True"
                              Visibility="Collapsed" Margin="14,0,0,0"
-                             Foreground="{StaticResource AccentBrush}" Background="#232834" BorderThickness="0"/>
+                             Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource BgProgressTrackBrush}" BorderThickness="0"/>
             </Grid>
         </Border>
 
@@ -97,7 +97,7 @@
                     <MenuItem Header="Yolu Kopyala" Click="CtxCopyPath_Click"/>
                     <MenuItem x:Name="CtxRescanItem" Header="Bu Klasörü Yeniden Tara" Click="CtxRescan_Click"/>
                     <Separator/>
-                    <MenuItem x:Name="CtxRecycleItem" Header="Geri Dönüşüm Kutusuna Gönder" Foreground="#FCA5A5" Click="CtxRecycle_Click"/>
+                    <MenuItem x:Name="CtxRecycleItem" Header="Geri Dönüşüm Kutusuna Gönder" Foreground="{DynamicResource DangerTextBrush}" Click="CtxRecycle_Click"/>
                 </ContextMenu>
             </DataGrid.ContextMenu>
             <DataGrid.Columns>
@@ -113,7 +113,7 @@
                                 </Grid.ColumnDefinitions>
                                 <ProgressBar Minimum="0" Maximum="100" Value="{Binding PercentOfParent, Mode=OneWay}"
                                              Height="5" VerticalAlignment="Center"
-                                             Foreground="{StaticResource AccentBrush}" Background="#232834" BorderThickness="0"/>
+                                             Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource BgProgressTrackBrush}" BorderThickness="0"/>
                                 <TextBlock Grid.Column="1" Text="{Binding PercentDisplay}" FontSize="11.5"
                                            HorizontalAlignment="Right" VerticalAlignment="Center" Margin="6,0,0,0"/>
                             </Grid>

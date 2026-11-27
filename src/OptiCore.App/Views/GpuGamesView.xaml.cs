@@ -8,6 +8,7 @@ using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
 using OptiCore.App.Controls;
+using OptiCore.App.Infrastructure;
 using OptiCore.Core.Infrastructure;
 using OptiCore.Core.Models;
 using OptiCore.Core.Services;
@@ -163,7 +164,7 @@ public partial class GpuGamesView : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Hata", MessageBoxButton.OK, MessageBoxImage.Warning);
+            DialogService.ShowWarning("Hata", ex.Message);
         }
     }
 
@@ -173,12 +174,12 @@ public partial class GpuGamesView : UserControl
         try
         {
             GpuMonitor.SetGpuPreference(row.ExePath, highPerformance: false);
-            MessageBox.Show($"{row.ProcessName} güç tasarrufu GPU'suna atandı.", "OptiCore", MessageBoxButton.OK, MessageBoxImage.Information);
+            DialogService.Toast($"{row.ProcessName} güç tasarrufu GPU'suna atandı.", ToastKind.Success);
             _ = RefreshGpuProcessesAsync();
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Hata", MessageBoxButton.OK, MessageBoxImage.Warning);
+            DialogService.ShowWarning("Hata", ex.Message);
         }
     }
 
@@ -207,7 +208,9 @@ public partial class GpuGamesView : UserControl
                 SteamSuggestionsGrid.ItemsSource = found;
                 SteamSuggestionsPanel.Visibility = found.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
                 if (found.Count == 0)
-                    MessageBox.Show("Yüklü oyun bulunamadı.", "OptiCore", MessageBoxButton.OK, MessageBoxImage.Information);
+                    DialogService.Toast("Yüklü oyun bulunamadı.", ToastKind.Info);
+                else
+                    DialogService.Toast($"{found.Count} yüklü oyun bulundu.", ToastKind.Success);
             });
         });
     }

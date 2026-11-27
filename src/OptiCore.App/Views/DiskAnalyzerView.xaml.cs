@@ -8,6 +8,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using OptiCore.App.Infrastructure;
 using OptiCore.Core.Services;
 
 namespace OptiCore.App.Views;
@@ -86,7 +87,7 @@ public partial class DiskAnalyzerView : UserControl
         catch (Exception ex)
         {
             ScanStatusText.Text = $"Tarama hatası: {ex.Message}";
-            MessageBox.Show($"Disk taraması sırasında hata oluştu:\n{ex.Message}", "Disk Analizi", MessageBoxButton.OK, MessageBoxImage.Error);
+            DialogService.ShowError("Disk Analizi", $"Disk taraması sırasında hata oluştu:\n{ex.Message}");
         }
         finally
         {
@@ -225,7 +226,7 @@ public partial class DiskAnalyzerView : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Konum açılamadı: {ex.Message}", "Disk Analizi", MessageBoxButton.OK, MessageBoxImage.Warning);
+            DialogService.ShowWarning("Disk Analizi", $"Konum açılamadı: {ex.Message}");
         }
     }
 
@@ -254,20 +255,17 @@ public partial class DiskAnalyzerView : UserControl
 
         if (node.IsProtected)
         {
-            MessageBox.Show(
-                $"'{node.FullPath}' korunan bir Windows sistem veya kullanıcı kök klasörüdür; güvenliğiniz için silinemez.",
+            DialogService.ShowWarning(
                 "Korunan Sistem Öğesi",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+                $"'{node.FullPath}' korunan bir Windows sistem veya kullanıcı kök klasörüdür; güvenliğiniz için silinemez.");
             return;
         }
 
         var kind = node.IsDirectory ? "klasör (ve içindekiler)" : "dosya";
-        if (MessageBox.Show(
-            $"Bu {kind} Geri Dönüşüm Kutusuna taşınacak:\n\n{node.FullPath}\nBoyut: {node.SizeDisplay}\n\nDevam edilsin mi?",
+        if (!DialogService.Confirm(
             "Geri Dönüşüm Kutusuna Gönder",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            $"Bu {kind} Geri Dönüşüm Kutusuna taşınacak:\n\n{node.FullPath}\nBoyut: {node.SizeDisplay}\n\nDevam edilsin mi?",
+            isDanger: true))
             return;
 
         await _host.RunBusyAsync("Geri Dönüşüm Kutusuna taşınıyor...", _ =>

@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using OptiCore.App.Infrastructure;
 using OptiCore.Core.Infrastructure;
 using OptiCore.Core.Models;
 using OptiCore.Core.Services;
@@ -71,7 +72,7 @@ public partial class OverviewView : UserControl
         await RefreshChecklistAsync(force: true);
 
         if (result != null)
-            MessageBox.Show(result.Summary, $"Çalışma Profili: {result.DisplayName}", MessageBoxButton.OK, MessageBoxImage.Information);
+            DialogService.Toast($"{result.DisplayName}: {result.Summary}", ToastKind.Success, 4200);
     }
 
     private async void GameSessionBtn_Click(object sender, RoutedEventArgs e)
@@ -215,16 +216,17 @@ public partial class OverviewView : UserControl
 
         if (!summary.Cancelled && summary.RebootRequiredTitles.Count > 0)
         {
-            var res = MessageBox.Show(
-                $"Optimizasyon tamamlandı ({summary.AppliedTweaksCount} ayar uygulandı, {summary.MemoryResult.FreedMb:F0} MB RAM açıldı).\n\n"
-                + $"Yeniden başlatma gerektiren ayarlar:\n• {string.Join("\n• ", summary.RebootRequiredTitles)}\n\nBilgisayarı şimdi yeniden başlatmak ister misiniz?",
+            if (DialogService.Confirm(
                 "Optimizasyon Tamamlandı",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Information);
-            if (res == MessageBoxResult.Yes)
+                $"Optimizasyon tamamlandı ({summary.AppliedTweaksCount} ayar uygulandı, {summary.MemoryResult.FreedMb:F0} MB RAM açıldı).\n\n"
+                + $"Yeniden başlatma gerektiren ayarlar:\n• {string.Join("\n• ", summary.RebootRequiredTitles)}\n\nBilgisayarı şimdi yeniden başlatmak ister misiniz?"))
             {
                 RestartComputer();
             }
+        }
+        else if (!summary.Cancelled)
+        {
+            DialogService.Toast($"Optimizasyon tamamlandı ({summary.AppliedTweaksCount} ayar, {summary.MemoryResult.FreedMb:F0} MB RAM).", ToastKind.Success);
         }
     }
 
@@ -332,7 +334,7 @@ public partial class OverviewView : UserControl
                 break;
 
             case "reboot":
-                if (MessageBox.Show("Bilgisayarı şimdi yeniden başlatmak istiyor musunuz?", "Yeniden Başlat", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+                if (DialogService.Confirm("Yeniden Başlat", "Bilgisayarı şimdi yeniden başlatmak istiyor musunuz?"))
                 {
                     SettingsStore.Update(s => s.PendingReboot = false);
                     RestartComputer();
@@ -356,7 +358,7 @@ public partial class OverviewView : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Yeniden başlatma başlatılamadı: {ex.Message}", "Hata", MessageBoxButton.OK, MessageBoxImage.Error);
+            DialogService.ShowError("Hata", $"Yeniden başlatma başlatılamadı: {ex.Message}");
         }
     }
 

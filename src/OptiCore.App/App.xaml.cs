@@ -2,6 +2,7 @@
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
+using OptiCore.App.Infrastructure;
 using OptiCore.Core.Infrastructure;
 using OptiCore.Core.Services;
 
@@ -13,6 +14,10 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        var s = SettingsStore.Load();
+        ThemeManager.ApplyTheme(s.Theme, persist: false);
+        LocalizationManager.ApplyLanguage(s.Language, persist: false);
+
         base.OnStartup(e);
 
         DispatcherUnhandledException += OnDispatcherUnhandledException;
@@ -37,11 +42,7 @@ public partial class App : Application
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         AppLogger.Error("Beklenmeyen arayüz hatası", e.Exception);
-        MessageBox.Show(
-            $"Beklenmeyen bir hata oluştu:\n\n{e.Exception.Message}",
-            "OptiCore - Hata",
-            MessageBoxButton.OK,
-            MessageBoxImage.Error);
+        DialogService.ShowError("OptiCore - Hata", $"Beklenmeyen bir hata oluştu:\n\n{e.Exception.Message}");
         e.Handled = true;
     }
 
