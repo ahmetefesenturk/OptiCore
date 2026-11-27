@@ -277,8 +277,7 @@ public static class TroubleshooterService
 
         if (tweakId.Equals("dns-custom", StringComparison.OrdinalIgnoreCase))
         {
-            PingTester.RevertDnsServers();
-            return true;
+            return PingTester.RevertDnsServers(forceResetToDhcp: false);
         }
         if (tweakId.Equals("net-mtu", StringComparison.OrdinalIgnoreCase))
         {
@@ -305,6 +304,18 @@ public static class TroubleshooterService
         if (tweak != null)
         {
             tweak.Revert();
+            foreach (var remaining in BackupStore.GetBackupsForTweak(tweakId))
+            {
+                try
+                {
+                    BackupStore.RestoreSingleBackupRow(remaining);
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Warn($"Eski yedek satırı geri yüklenemedi, kayıttan düşülüyor ({remaining.Target}): {ex.Message}");
+                    BackupStore.RemoveBackupRow(remaining);
+                }
+            }
             AppLogger.Info($"Sorun Dedektifi tekil geri alma (katalog): {tweakId}");
             return true;
         }

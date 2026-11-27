@@ -25,7 +25,21 @@ public static class TweakCatalog
             try
             {
                 if (tweak.GetState() == TweakState.Applied || BackupStore.HasBackupForTweak(tweak.Id))
+                {
                     tweak.Revert();
+                    foreach (var remaining in BackupStore.GetBackupsForTweak(tweak.Id))
+                    {
+                        try
+                        {
+                            BackupStore.RestoreSingleBackupRow(remaining);
+                        }
+                        catch (Exception remEx)
+                        {
+                            AppLogger.Warn($"Eski yedek satırı geri yüklenemedi, kayıttan düşülüyor ({remaining.Target}): {remEx.Message}");
+                            BackupStore.RemoveBackupRow(remaining);
+                        }
+                    }
+                }
             }
             catch (Exception ex)
             {
@@ -33,7 +47,7 @@ public static class TweakCatalog
             }
         }
         Services.NetworkMonitor.ResumeBackgroundDownloads();
-        Services.PingTester.RevertDnsServers();
+        Services.PingTester.RevertDnsServers(forceResetToDhcp: false);
         Services.NetworkDiagnostics.RevertMtu();
         foreach (var blockedExe in Services.NetworkMonitor.GetOptiCoreBlockedExeNames())
         {

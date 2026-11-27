@@ -161,4 +161,30 @@ public sealed class TroubleshooterAndV25Tests
         Assert.DoesNotContain("CLIXML", res.StdErr, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("<Objs", res.StdErr, StringComparison.OrdinalIgnoreCase);
     }
+
+    [Fact]
+    public void PingTester_HasOptiCoreDnsBackup_GuardsRevertWhenNoOptiCoreDnsChangeExists()
+    {
+        using var scope = new TempDataDirScope();
+
+        Assert.False(PingTester.HasOptiCoreDnsBackup("Wi-Fi 2"));
+        Assert.False(PingTester.RevertDnsServers(forceResetToDhcp: false));
+
+        BackupStore.EnsureCustomBackup("DNS::Wi-Fi 2", "1.1.1.1", "dns-custom", "Test DNS");
+        Assert.True(PingTester.HasOptiCoreDnsBackup("Wi-Fi 2"));
+        Assert.False(PingTester.HasOptiCoreDnsBackup("Ethernet"));
+    }
+
+    [Fact]
+    public void Troubleshooter_RevertChangeById_ClearsStaleOrphanBackupRowsForCatalogTweak()
+    {
+        using var scope = new TempDataDirScope();
+
+        BackupStore.EnsureCustomBackup("stale-widget-key", "1", "pc-widgets-search-off", "Legacy TaskbarDa");
+        Assert.Single(BackupStore.GetBackupsForTweak("pc-widgets-search-off"));
+
+        var reverted = TroubleshooterService.RevertChangeById("pc-widgets-search-off");
+        Assert.True(reverted);
+        Assert.Empty(BackupStore.GetBackupsForTweak("pc-widgets-search-off"));
+    }
 }

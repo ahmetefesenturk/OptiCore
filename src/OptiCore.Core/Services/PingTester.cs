@@ -318,19 +318,50 @@ public static class PingTester
         }
     }
 
-    public static void RevertDnsServers()
+    internal static bool HasOptiCoreDnsBackup(string adapterName)
+    {
+        if (string.IsNullOrWhiteSpace(adapterName))
+            return false;
+
+        return BackupStore.GetCustomBackup($"DNS::{adapterName}") != null
+            || BackupStore.GetCustomBackup($"DNS6::{adapterName}") != null
+            || BackupStore.GetCustomBackup($"DOH::{adapterName}") != null;
+    }
+
+    public static bool RevertDnsServers(bool forceResetToDhcp = false)
     {
         var adapter = SystemProfiler.ReadActiveAdapter();
-        if (adapter == null) return;
+        if (adapter == null) return false;
+
+        bool hadBackup = HasOptiCoreDnsBackup(adapter.Name);
+        if (!forceResetToDhcp && !hadBackup)
+        {
+            AppLogger.Info($"DNS geri alma atlandı ({adapter.Name}): OptiCore ile yapılmış DNS değişikliği yok, mevcut Windows DNS/DoH ayarları korundu.");
+            return false;
+        }
 
         var dohIps = BackupStore.PopCustomBackup($"DOH::{adapter.Name}");
+        var orig = BackupStore.PopCustomBackup($"DNS::{adapter.Name}");
+        var origV6 = BackupStore.PopCustomBackup($"DNS6::{adapter.Name}");
+
+        var origIpv4Set = new HashSet<string>(
+            (orig ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+            StringComparer.OrdinalIgnoreCase);
+        var origIpv6Set = new HashSet<string>(
+            (origV6 ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+            StringComparer.OrdinalIgnoreCase);
+
         var ipsToClean = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (!string.IsNullOrWhiteSpace(dohIps))
         {
             foreach (var ip in dohIps.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                if (!forceResetToDhcp && (origIpv4Set.Contains(ip) || origIpv6Set.Contains(ip)))
+                    continue;
                 ipsToClean.Add(ip);
+            }
         }
-        else
+        else if (forceResetToDhcp)
         {
             foreach (var dnsIp in adapter.DnsServers)
             {
@@ -342,26 +373,27 @@ public static class PingTester
         foreach (var ip in ipsToClean)
             DeleteDohBestEffort(ip);
 
-        var orig = BackupStore.PopCustomBackup($"DNS::{adapter.Name}");
         var escapedName = adapter.Name.Replace("'", "''");
-        if (string.IsNullOrWhiteSpace(orig))
-        {
-            ProcessRunner.RunPowerShellSync($"Set-DnsClientServerAddress -InterfaceAlias '{escapedName}' -ResetServerAddresses");
-        }
-        else
-        {
-            var quoted = string.Join(",", orig.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(s => $"'{s.Trim()}'"));
-            ProcessRunner.RunPowerShellSync($"Set-DnsClientServerAddress -InterfaceAlias '{escapedName}' -ServerAddresses ({quoted})");
-        }
+        ProcessRunner.RunPowerShellSync($"Set-DnsClientServerAddress -InterfaceAlias '{escapedName}' -ResetServerAddresses");
 
-        var origV6 = BackupStore.PopCustomBackup($"DNS6::{adapter.Name}");
-        if (!string.IsNullOrWhiteSpace(origV6))
+        if (!forceResetToDhcp || hadBackup)
         {
-            var quotedV6 = string.Join(",", origV6.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(s => $"'{s.Trim()}'"));
-            ProcessRunner.RunPowerShellSync($"Set-DnsClientServerAddress -InterfaceAlias '{escapedName}' -ServerAddresses ({quotedV6}) -ErrorAction SilentlyContinue");
+            if (!string.IsNullOrWhiteSpace(orig))
+            {
+                var quoted = string.Join(",", orig.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(s => $"'{s}'"));
+                ProcessRunner.RunPowerShellSync($"Set-DnsClientServerAddress -InterfaceAlias '{escapedName}' -ServerAddresses ({quoted})");
+            }
+
+            if (!string.IsNullOrWhiteSpace(origV6))
+            {
+                var quotedV6 = string.Join(",", origV6.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(s => $"'{s}'"));
+                ProcessRunner.RunPowerShellSync($"Set-DnsClientServerAddress -InterfaceAlias '{escapedName}' -ServerAddresses ({quotedV6}) -ErrorAction SilentlyContinue");
+            }
         }
 
         ProcessRunner.RunSync("ipconfig", "/flushdns", 10000);
+        AppLogger.Info($"DNS geri alındı ({adapter.Name}): ForceReset={forceResetToDhcp}, HadBackup={hadBackup}");
+        return true;
     }
 
     private static async Task<double> QueryDnsRawUdpAsync(string dnsIp, string domain, CancellationToken ct)

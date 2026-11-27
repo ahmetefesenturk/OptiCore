@@ -207,7 +207,7 @@ public partial class NetworkView : UserControl
     {
         await _host.RunBusyAsync("Orijinal DNS'e dönülüyor...", async _ =>
         {
-            PingTester.RevertDnsServers();
+            PingTester.RevertDnsServers(forceResetToDhcp: true);
             _host.ReloadProfile();
             await Dispatcher.InvokeAsync(InitializeView);
         });
@@ -256,8 +256,20 @@ public partial class NetworkView : UserControl
                 }
 
                 var targetIds = isWifi
-                    ? new[] { "net-throttling", "net-psched", "net-tcp-global", "net-dns-neg-cache", "net-wifi-power-max", "net-rsc-off", "net-wifi-roam-power", "net-wifi-pref-5ghz" }
+                    ? new[] { "net-throttling", "net-psched", "net-tcp-global", "net-dns-neg-cache", "net-wifi-power-max", "net-wifi-pref-5ghz", "net-wifi-roam-power", "net-rsc-off" }
                     : new[] { "net-throttling", "net-psched", "net-tcp-global", "net-dns-neg-cache", "net-nagle", "net-adapter-power", "net-eee-off", "net-rsc-off" };
+
+                static async Task WaitForActiveAdapterAsync(int maxMs = 6000)
+                {
+                    int elapsed = 0;
+                    while (elapsed < maxMs)
+                    {
+                        if (SystemProfiler.ReadActiveAdapter() != null)
+                            return;
+                        await Task.Delay(500);
+                        elapsed += 500;
+                    }
+                }
 
                 bool needsSettle = false;
                 foreach (var id in targetIds)
@@ -273,7 +285,11 @@ public partial class NetworkView : UserControl
                             tweak.Apply();
                             appliedIds.Add(id);
                             if (id is "net-rsc-off" or "net-wifi-roam-power" or "net-wifi-pref-5ghz")
+                            {
                                 needsSettle = true;
+                                progress.Report("Ağ bağdaştırıcısının yeniden bağlanması bekleniyor...");
+                                await WaitForActiveAdapterAsync(6000);
+                            }
                         }
                     }
                     catch (Exception ex)
@@ -285,8 +301,8 @@ public partial class NetworkView : UserControl
 
                 if (needsSettle)
                 {
-                    progress.Report("Wi-Fi / ağ sürücüsünün yeniden oturması bekleniyor (3 sn)...");
-                    await Task.Delay(3000);
+                    progress.Report("Wi-Fi / ağ sürücüsünün tam oturması bekleniyor (2 sn)...");
+                    await Task.Delay(2000);
                 }
 
                 progress.Report("En uygun MTU test ediliyor...");
