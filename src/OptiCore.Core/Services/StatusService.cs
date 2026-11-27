@@ -30,7 +30,10 @@ public static class StatusService
         var hasGames = settings.MyGameExes.Count > 0;
         var applicableNet = TweakCatalog.ForCategory(TweakCategory.Network, profile)
             .Where(t => t.Risk != TweakRisk.Gelismis
-                && t.Id is not "net-wifi-roam-power" and not "net-wifi-bgscan-off"
+                && t.Id is not "net-rsc-off"
+                    and not "net-wifi-roam-power"
+                    and not "net-wifi-pref-5ghz"
+                    and not "net-wifi-bgscan-off"
                 && (hasGames || !t.Id.Equals("net-qos-gaming", StringComparison.OrdinalIgnoreCase)))
             .ToList();
         var privTweaks = TweakCatalog.ForCategory(TweakCategory.Privacy, profile).ToList();

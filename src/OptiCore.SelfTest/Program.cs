@@ -48,8 +48,8 @@ internal static class Program
             // 2. GetState() for every tweak
             total++;
             Console.WriteLine($"\n[2] --- Tweak Durumları ({TweakCatalog.All.Count} ayar) ---");
-            if (TweakCatalog.All.Count < 59)
-                throw new InvalidOperationException($"Beklenen en az 59 ayar yerine {TweakCatalog.All.Count} bulundu.");
+            if (TweakCatalog.All.Count < 61)
+                throw new InvalidOperationException($"Beklenen en az 61 ayar yerine {TweakCatalog.All.Count} bulundu.");
             foreach (var tweak in TweakCatalog.All)
             {
                 var applicable = tweak.Applicable(profile);
@@ -260,7 +260,7 @@ internal static class Program
             var wifiInfo = WifiOptimizerService.GetActiveWifiInfo();
             var wifiProfiles = WifiOptimizerService.GetSavedProfiles();
             Console.WriteLine(wifiInfo.Connected
-                ? $"  Bağlı: {wifiInfo.Ssid} [{wifiInfo.WifiGeneration}, {wifiInfo.Band}, Kanal {wifiInfo.Channel}{(wifiInfo.IsDfsChannel ? " DFS" : "")}, %{wifiInfo.SignalPercent}, {wifiInfo.RssiDbm} dBm, AutoConfig={wifiInfo.AutoConfigEnabled}], Kayıtlı Profil: {wifiProfiles.Count}"
+                ? $"  Bağlı: {wifiInfo.Ssid} [{wifiInfo.WifiGeneration}, {wifiInfo.Band}, Kanal {wifiInfo.Channel}{(wifiInfo.IsDfsChannel ? " DFS" : "")}, %{wifiInfo.SignalPercent}, {wifiInfo.RssiDbm} dBm, RSC={wifiInfo.RscEnabled}, AutoConfig={wifiInfo.AutoConfigEnabled}], Kayıtlı Profil: {wifiProfiles.Count}"
                 : $"  Wi-Fi bağlı değil (Kayıtlı Profil: {wifiProfiles.Count})");
             passed++;
 

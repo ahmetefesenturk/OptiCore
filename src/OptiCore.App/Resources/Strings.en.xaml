@@ -21,8 +21,8 @@
     <sys:String x:Key="Str_Ok">OK</sys:String>
     <sys:String x:Key="Str_Yes">Yes</sys:String>
     <sys:String x:Key="Str_No">No</sys:String>
-    <sys:String x:Key="Str_AdminBadge">Administrator • v2.5</sys:String>
-    <sys:String x:Key="Str_LimitedBadge">Standard User • v2.5</sys:String>
+    <sys:String x:Key="Str_AdminBadge">Administrator • v2.6</sys:String>
+    <sys:String x:Key="Str_LimitedBadge">Standard User • v2.6</sys:String>
 
     <!-- Overview -->
     <sys:String x:Key="Str_OverviewTitle">Overview</sys:String>

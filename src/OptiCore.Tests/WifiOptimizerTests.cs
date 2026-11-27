@@ -1,4 +1,7 @@
+using System;
+using System.Collections.Generic;
 using OptiCore.Core.Services;
+using OptiCore.Core.Tweaks;
 using Xunit;
 
 namespace OptiCore.Tests;
@@ -84,5 +87,49 @@ public sealed class WifiOptimizerTests
         Assert.Equal("11", result.Recommended24Ghz);
         Assert.Equal("40", result.Recommended5Ghz);
         Assert.Contains(result.Channels, c => c.Channel == 64 && c.IsDfs && c.IsCurrentChannel);
+    }
+
+    [Fact]
+    public void NicDriverEnumHelper_ResolvesMediaTekAndIntelDriverEnumsCorrectly()
+    {
+        var mediatekRoam = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["0"] = "1. Disabled",
+            ["1"] = "2. Lowest",
+            ["2"] = "3. Medium-Low",
+            ["3"] = "4. Medium",
+            ["5"] = "6. Highest"
+        };
+        var intelRoam = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["1"] = "1. Lowest",
+            ["2"] = "2. Medium-Low",
+            ["3"] = "3. Medium",
+            ["5"] = "5. Highest"
+        };
+        var prefBand = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["0"] = "1. No Preference",
+            ["1"] = "2. Prefer 2.4GHz band",
+            ["2"] = "3. Prefer 5GHz band",
+            ["3"] = "4. Prefer 6GHz band"
+        };
+        var txPower = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["0"] = "1. Highest",
+            ["1"] = "2. Medium",
+            ["2"] = "3. Lowest"
+        };
+        var mimoPower = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["0"] = "Auto SMPS",
+            ["2"] = "No SMPS"
+        };
+
+        Assert.Equal("1", NicDriverEnumHelper.ResolveEnumValue(mediatekRoam, "Lowest", "Minimum", "Min", "Disabled"));
+        Assert.Equal("1", NicDriverEnumHelper.ResolveEnumValue(intelRoam, "Lowest", "Minimum", "Min", "Disabled"));
+        Assert.Equal("2", NicDriverEnumHelper.ResolveEnumValue(prefBand, "Prefer 5GHz", "5GHz", "5 GHz"));
+        Assert.Equal("0", NicDriverEnumHelper.ResolveEnumValue(txPower, "Highest", "100%", "Maximum"));
+        Assert.Equal("2", NicDriverEnumHelper.ResolveEnumValue(mimoPower, "No SMPS", "Disabled", "Off"));
     }
 }

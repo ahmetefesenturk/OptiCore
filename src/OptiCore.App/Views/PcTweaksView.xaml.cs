@@ -104,7 +104,8 @@ public partial class PcTweaksView : UserControl
         await _host.RunBusyAsync("Önerilen ayarlar uygulanıyor...", async _ =>
         {
             RestorePointService.EnsureSessionRestorePoint(out string _rp);
-            foreach (var card in _cards.Where(c => c.Tweak.Risk != TweakRisk.Gelismis))
+            foreach (var card in _cards.Where(c => c.Tweak.Risk != TweakRisk.Gelismis
+                && !c.Tweak.Id.Equals("pc-bg-apps", StringComparison.OrdinalIgnoreCase)))
             {
                 try
                 {

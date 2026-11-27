@@ -14,7 +14,7 @@ public sealed class TweakCatalogTests
     {
         var all = TweakCatalog.All;
 
-        Assert.Equal(59, all.Count);
+        Assert.Equal(61, all.Count);
 
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var tweak in all)
@@ -73,7 +73,18 @@ public sealed class TweakCatalogTests
         Assert.True(eeeTweak.Applicable(ethProfile));
         Assert.False(eeeTweak.Applicable(wifiProfile));
 
-        foreach (var wifiId in new[] { "net-wifi-power-max", "net-wifi-roam-power", "net-wifi-bgscan-off" })
+        var nagleTweak = Assert.Single(TweakCatalog.All, t => t.Id == "net-nagle");
+        Assert.True(nagleTweak.Applicable(ethProfile));
+        Assert.False(nagleTweak.Applicable(wifiProfile));
+
+        var rscTweak = Assert.Single(TweakCatalog.All, t => t.Id == "net-rsc-off");
+        Assert.True(rscTweak.Applicable(ethProfile));
+        Assert.True(rscTweak.Applicable(wifiProfile));
+
+        var bgAppsTweak = Assert.Single(TweakCatalog.All, t => t.Id == "pc-bg-apps");
+        Assert.Equal(TweakRisk.Orta, bgAppsTweak.Risk);
+
+        foreach (var wifiId in new[] { "net-wifi-power-max", "net-wifi-roam-power", "net-wifi-pref-5ghz", "net-wifi-bgscan-off" })
         {
             var wifiTweak = Assert.Single(TweakCatalog.All, t => t.Id == wifiId);
             Assert.True(wifiTweak.Applicable(wifiProfile));

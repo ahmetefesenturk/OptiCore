@@ -48,6 +48,10 @@ public partial class NetworkView : UserControl
             ? $"{adapter.Name} ({adapter.SpeedDisplay})  •  DNS: {(adapter.DnsServers.Length > 0 ? string.Join(", ", adapter.DnsServers) : "Otomatik")}"
             : "Etkin ağ bağdaştırıcısı bulunamadı";
 
+        ImprovePingBtn.Content = adapter?.IsWifi == true
+            ? (LocalizationManager.IsEnglish ? "Smart Wi-Fi & Ping Optimize" : "Wi-Fi & Ping'i Akıllı Optimize Et")
+            : (LocalizationManager.IsEnglish ? "Smart Network & Ping Optimize" : "Ağ & Ping'i Akıllı Optimize Et");
+
         NetMonitorBubble.Tip = App.SharedNetworkMonitor.IsSpeedMeasured
             ? "ETW çekirdek ağ izleyici aktif (anlık KB/sn). Sekmeden çıkınca otomatik durur."
             : "ETW hız ölçümü kullanılamıyor; yalnızca aktif bağlantılar listeleniyor.";
@@ -87,8 +91,11 @@ public partial class NetworkView : UserControl
         var rssiPart = w.RssiDbm.HasValue ? $" ({w.RssiDbm} dBm)" : "";
         var dfsTag = w.IsDfsChannel ? " [DFS]" : "";
         var scanTag = w.AutoConfigEnabled ? "Tarama: Açık" : "Tarama: Duraklatıldı";
+        var rscTag = w.RscEnabled.HasValue ? (w.RscEnabled.Value ? "RSC: Açık (Uyarı)" : "RSC: Kapalı") : "RSC: -";
         WifiSummaryText.Text =
-            $"{w.Ssid}  •  {w.WifiGeneration} ({w.Band})  •  Kanal {w.Channel}{dfsTag}  •  Sinyal: %{w.SignalPercent}{rssiPart}  •  Rx/Tx: {w.RxRateMbps:F0}/{w.TxRateMbps:F0} Mbps  •  {scanTag}";
+            $"{w.Ssid}  •  {w.WifiGeneration} ({w.Band})  •  Kanal {w.Channel}{dfsTag}  •  Sinyal: %{w.SignalPercent}{rssiPart}  •  Rx/Tx: {w.RxRateMbps:F0}/{w.TxRateMbps:F0} Mbps  •  {rscTag}  •  {scanTag}";
+
+        ToggleBgScanBtn.Content = w.AutoConfigEnabled ? "Tarama Spike'ını Kapat" : "Wi-Fi Taramasını Geri Aç";
 
         if (w.Warnings.Count > 0)
         {
@@ -208,44 +215,161 @@ public partial class NetworkView : UserControl
 
     private async void ImprovePingBtn_Click(object sender, RoutedEventArgs e)
     {
-        await _host.RunBusyAsync("Ağ ayarları uygulanıyor ve ping karşılaştırılıyor...", async progress =>
-        {
-            var before = await PingTester.RunDefaultSuiteAsync(10);
-            progress.Report("Ağ optimizasyonları uygulanıyor...");
-            RestorePointService.EnsureSessionRestorePoint(out string _rp);
-            var hasGames = SettingsStore.Load().MyGameExes.Count > 0;
-            foreach (var t in TweakCatalog.ForCategory(TweakCategory.Network, _host.Profile)
-                .Where(t => t.Risk != TweakRisk.Gelismis
-                    && t.Id is not "net-wifi-roam-power" and not "net-wifi-bgscan-off"
-                    && (hasGames || !t.Id.Equals("net-qos-gaming", StringComparison.OrdinalIgnoreCase))))
+        bool isWifi = _host.Profile.ActiveAdapter?.IsWifi == true;
+        var appliedIds = new List<string>();
+        bool cleanedWifiNagle = false;
+        string mtuSummary = "";
+        PingTargetResult? beforeGw = null;
+        PingTargetResult? afterGw = null;
+        PingTargetResult? beforeNet = null;
+        PingTargetResult? afterNet = null;
+        var notes = new List<string>();
+
+        await _host.RunBusyAsync(
+            isWifi ? "Wi-Fi & ping akıllı optimizasyonu çalışıyor..." : "Ağ & ping akıllı optimizasyonu çalışıyor...",
+            async progress =>
             {
+                var gwIp = PingTester.DetectDefaultGateway();
+
+                progress.Report("Öncesi modem & internet pingi ölçülüyor...");
+                if (!string.IsNullOrWhiteSpace(gwIp))
+                    beforeGw = await PingTester.PingHostAsync("Modem", gwIp, count: 12);
+                beforeNet = await PingTester.PingHostAsync("Cloudflare", "1.1.1.1", count: 12);
+
+                RestorePointService.EnsureSessionRestorePoint(out string _rp);
+                var byId = TweakCatalog.All.ToDictionary(t => t.Id, StringComparer.OrdinalIgnoreCase);
+
+                // Heal harmful wired-only Nagle tweak if user is on Wi-Fi
+                if (isWifi && byId.TryGetValue("net-nagle", out var nagleTweak)
+                    && (nagleTweak.GetState() == TweakState.Applied || BackupStore.HasBackupForTweak("net-nagle")))
+                {
+                    try
+                    {
+                        nagleTweak.Revert();
+                        cleanedWifiNagle = true;
+                        AppLogger.Info("Wi-Fi bağlantısı nedeniyle zararlı TcpAckFrequency/Nagle ayarı otomatik temizlendi.");
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLogger.Warn($"Wi-Fi Nagle temizleme atlandı: {ex.Message}");
+                    }
+                }
+
+                var targetIds = isWifi
+                    ? new[] { "net-throttling", "net-psched", "net-tcp-global", "net-dns-neg-cache", "net-wifi-power-max", "net-rsc-off", "net-wifi-roam-power", "net-wifi-pref-5ghz" }
+                    : new[] { "net-throttling", "net-psched", "net-tcp-global", "net-dns-neg-cache", "net-nagle", "net-adapter-power", "net-eee-off", "net-rsc-off" };
+
+                bool needsSettle = false;
+                foreach (var id in targetIds)
+                {
+                    if (!byId.TryGetValue(id, out var tweak) || !tweak.Applicable(_host.Profile))
+                        continue;
+
+                    progress.Report($"Uygulanıyor: {tweak.Title}...");
+                    try
+                    {
+                        if (tweak.GetState() != TweakState.Applied)
+                        {
+                            tweak.Apply();
+                            appliedIds.Add(id);
+                            if (id is "net-rsc-off" or "net-wifi-roam-power" or "net-wifi-pref-5ghz")
+                                needsSettle = true;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        notes.Add($"{tweak.Title}: {ex.Message}");
+                        AppLogger.Warn($"Akıllı ağ ayarı atlandı ({id}): {ex.Message}");
+                    }
+                }
+
+                if (needsSettle)
+                {
+                    progress.Report("Wi-Fi / ağ sürücüsünün yeniden oturması bekleniyor (3 sn)...");
+                    await Task.Delay(3000);
+                }
+
+                progress.Report("En uygun MTU test ediliyor...");
                 try
                 {
-                    if (t.GetState() != TweakState.Applied) t.Apply();
+                    var mtuRes = await NetworkDiagnostics.FindOptimalMtuAsync();
+                    if (mtuRes.Success && mtuRes.OptimalMtu >= 1280 && mtuRes.OptimalMtu != mtuRes.CurrentMtu)
+                    {
+                        NetworkDiagnostics.ApplyMtu(mtuRes.OptimalMtu);
+                        appliedIds.Add("net-mtu");
+                        mtuSummary = $"\n• MTU Optimize Edildi: {mtuRes.CurrentMtu} → {mtuRes.OptimalMtu}";
+                    }
+                    else if (mtuRes.Success)
+                    {
+                        mtuSummary = $"\n• MTU Kontrolü: {mtuRes.CurrentMtu} (zaten en uygun)";
+                    }
                 }
                 catch (Exception ex)
                 {
-                    AppLogger.Warn($"Ağ ayarı atlandı ({t.Id}): {ex.Message}");
+                    AppLogger.Warn($"MTU adımı atlandı: {ex.Message}");
                 }
-            }
-            ProcessRunner.RunSync("ipconfig", "/flushdns", 8000);
 
-            progress.Report("Sonraki ping ölçülüyor...");
-            var after = await PingTester.RunDefaultSuiteAsync(10);
+                ProcessRunner.RunSync("ipconfig", "/flushdns", 8000);
 
-            await Dispatcher.InvokeAsync(() =>
-            {
-                PingGrid.ItemsSource = after;
-                _ = RefreshStatesAsync();
-                var b1 = before.FirstOrDefault()?.AvgMs ?? 0;
-                var a1 = after.FirstOrDefault()?.AvgMs ?? 0;
-                var bJ = before.FirstOrDefault()?.JitterMs ?? 0;
-                var aJ = after.FirstOrDefault()?.JitterMs ?? 0;
-                DialogService.ShowSuccess(
-                    "Ping İyileştirme",
-                    $"Tamamlandı.\n\n1.1.1.1 Ortalama: {b1:F1} ms → {a1:F1} ms\nJitter: {bJ:F1} ms → {aJ:F1} ms");
+                progress.Report("Sonraki modem & internet pingi ölçülüyor...");
+                if (!string.IsNullOrWhiteSpace(gwIp))
+                    afterGw = await PingTester.PingHostAsync("Modem", gwIp, count: 12);
+                afterNet = await PingTester.PingHostAsync("Cloudflare", "1.1.1.1", count: 12);
             });
-        });
+
+        _host.ReloadProfile();
+        RefreshWifiCard();
+        await RefreshStatesAsync();
+        if (afterNet != null)
+        {
+            var rows = new List<PingTargetResult>();
+            if (afterGw != null) rows.Add(afterGw);
+            rows.Add(afterNet);
+            PingGrid.ItemsSource = rows;
+        }
+
+        if (beforeNet == null || afterNet == null) return;
+
+        var gwLine = beforeGw != null && afterGw != null
+            ? $"• Modem ({beforeGw.Host}): {beforeGw.AvgMs:F1} ms (Jitter {beforeGw.JitterMs:F1}) → {afterGw.AvgMs:F1} ms (Jitter {afterGw.JitterMs:F1})\n"
+            : "";
+        var netLine =
+            $"• İnternet (1.1.1.1): {beforeNet.AvgMs:F1} ms (Jitter {beforeNet.JitterMs:F1}, Kayıp %{beforeNet.LossPercent:F0}) → {afterNet.AvgMs:F1} ms (Jitter {afterNet.JitterMs:F1}, Kayıp %{afterNet.LossPercent:F0})";
+        var nagleLine = cleanedWifiNagle ? "\n• Wi-Fi için zararlı eski Nagle/TcpAckFrequency ayarı temizlendi." : "";
+        var noteLine = notes.Count > 0 ? $"\n\nAtlananlar: {string.Join("; ", notes.Take(2))}" : "";
+
+        bool worsened = appliedIds.Count > 0 && (
+            afterNet.Received == 0
+            || (beforeNet.Received > 0 && afterNet.AvgMs > beforeNet.AvgMs + 12.0)
+            || afterNet.LossPercent > beforeNet.LossPercent + 8.0);
+
+        if (worsened)
+        {
+            var revertConfirm = DialogService.Confirm(
+                "Bağlantı Kötüleşmesi Algılandı",
+                $"{gwLine}{netLine}{nagleLine}{mtuSummary}\n\nSon ölçüm öncekine göre daha kötü görünüyor. Bu işlemde uygulanan {appliedIds.Count} değişiklik hemen geri alınsın mı?",
+                isDanger: true);
+            if (revertConfirm)
+            {
+                await _host.RunBusyAsync("Yapılan ağ değişiklikleri geri alınıyor...", _ =>
+                {
+                    foreach (var id in Enumerable.Reverse(appliedIds))
+                    {
+                        try { TroubleshooterService.RevertChangeById(id); } catch { }
+                    }
+                    return Task.CompletedTask;
+                });
+                _host.ReloadProfile();
+                RefreshWifiCard();
+                await RefreshStatesAsync();
+                DialogService.Toast("Yapılan ağ değişiklikleri güvenle geri alındı.", ToastKind.Info);
+            }
+            return;
+        }
+
+        DialogService.ShowSuccess(
+            isWifi ? "Wi-Fi & Ping Akıllı Optimizasyonu" : "Ağ & Ping Akıllı Optimizasyonu",
+            $"Tamamlandı ({appliedIds.Count} yeni optimizasyon uygulandı).\n\n{gwLine}{netLine}{nagleLine}{mtuSummary}{noteLine}");
     }
 
     private void KillNetProcBtn_Click(object sender, RoutedEventArgs e)
@@ -296,7 +420,10 @@ public partial class NetworkView : UserControl
             RestorePointService.EnsureSessionRestorePoint(out string _rp);
             var hasGames = SettingsStore.Load().MyGameExes.Count > 0;
             foreach (var c in _cards.Where(x => x.Tweak.Risk != TweakRisk.Gelismis
-                && x.Tweak.Id is not "net-wifi-roam-power" and not "net-wifi-bgscan-off"
+                && x.Tweak.Id is not "net-rsc-off"
+                    and not "net-wifi-roam-power"
+                    and not "net-wifi-pref-5ghz"
+                    and not "net-wifi-bgscan-off"
                 && (hasGames || !x.Tweak.Id.Equals("net-qos-gaming", StringComparison.OrdinalIgnoreCase))))
             {
                 try
@@ -399,6 +526,30 @@ public partial class NetworkView : UserControl
     {
         RefreshWifiCard();
         DialogService.Toast("Wi-Fi bağlantı bilgileri yenilendi.", ToastKind.Info, 2200);
+    }
+
+    private async void ToggleBgScanBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var bgTweak = TweakCatalog.All.FirstOrDefault(t => t.Id.Equals("net-wifi-bgscan-off", StringComparison.OrdinalIgnoreCase));
+        if (bgTweak == null) return;
+
+        bool pausing = bgTweak.GetState() != TweakState.Applied;
+        await _host.RunBusyAsync(pausing ? "Arka plan Wi-Fi taraması duraklatılıyor..." : "Arka plan Wi-Fi taraması açılıyor...", _ =>
+        {
+            if (pausing)
+                bgTweak.Apply();
+            else
+                bgTweak.Revert();
+            return Task.CompletedTask;
+        });
+        RefreshWifiCard();
+        await RefreshStatesAsync();
+        DialogService.Toast(
+            pausing
+                ? "Arka plan Wi-Fi ağ taraması duraklatıldı (60 sn spike önleyici aktif)."
+                : "Arka plan Wi-Fi ağ taraması tekrar açıldı.",
+            ToastKind.Success,
+            2800);
     }
 
     private async void RunRouterSpikeBtn_Click(object sender, RoutedEventArgs e)

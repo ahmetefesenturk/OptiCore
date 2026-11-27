@@ -44,7 +44,11 @@ public static class OneClickOptimizer
         var targets = TweakCatalog.All
             .Where(t => t.Applicable(profile)
                 && (t.Risk == TweakRisk.Guvenli || t.Risk == TweakRisk.Orta)
-                && t.Id is not "net-wifi-roam-power" and not "net-wifi-bgscan-off"
+                && t.Id is not "pc-bg-apps"
+                    and not "net-rsc-off"
+                    and not "net-wifi-roam-power"
+                    and not "net-wifi-pref-5ghz"
+                    and not "net-wifi-bgscan-off"
                 && (hasGames || !t.Id.Equals("net-qos-gaming", StringComparison.OrdinalIgnoreCase)))
             .ToList();
 
@@ -104,7 +108,11 @@ public static class OneClickOptimizer
             var targets = TweakCatalog.All
                 .Where(t => t.Applicable(profile)
                     && (t.Risk == TweakRisk.Guvenli || t.Risk == TweakRisk.Orta)
-                    && t.Id is not "net-wifi-roam-power" and not "net-wifi-bgscan-off"
+                    && t.Id is not "pc-bg-apps"
+                        and not "net-rsc-off"
+                        and not "net-wifi-roam-power"
+                        and not "net-wifi-pref-5ghz"
+                        and not "net-wifi-bgscan-off"
                     && (hasGames || !t.Id.Equals("net-qos-gaming", StringComparison.OrdinalIgnoreCase)))
                 .ToList();
 

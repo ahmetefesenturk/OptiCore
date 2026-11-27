@@ -28,7 +28,8 @@ public sealed record WifiInterfaceInfo(
     double TxRateMbps,
     bool AutoConfigEnabled,
     List<string> Warnings,
-    List<string> RouterAdvice);
+    List<string> RouterAdvice,
+    bool? RscEnabled = null);
 
 public sealed record WifiChannelUsage(
     string Band,
@@ -87,11 +88,45 @@ public static class WifiOptimizerService
 
             var autoRes = ProcessRunner.RunSync("netsh", "wlan show autoconfig", 4000);
             bool autoConfig = IsAutoConfigEnabled(autoRes.StdOut);
-            return ParseNetshInterfaceOutput(res.StdOut, autoConfig);
+            var info = ParseNetshInterfaceOutput(res.StdOut, autoConfig);
+            if (!info.Connected) return info;
+
+            var rscEnabled = QueryRscEnabled(info.InterfaceName);
+            if (rscEnabled == true)
+            {
+                var updatedWarnings = new List<string>(info.Warnings)
+                {
+                    "Wi-Fi RSC (paket birleştirme) açık — oyunlarda ani ping sıçramasına yol açabilir; 'Wi-Fi & Ping'i Akıllı Optimize Et' ile kapatmanız önerilir."
+                };
+                return info with { Warnings = updatedWarnings, RscEnabled = true };
+            }
+            return info with { RscEnabled = rscEnabled };
         }
         catch
         {
             return Disconnected();
+        }
+    }
+
+    private static bool? QueryRscEnabled(string interfaceName)
+    {
+        if (string.IsNullOrWhiteSpace(interfaceName)) return null;
+        try
+        {
+            var escaped = interfaceName.Replace("'", "''");
+            var res = ProcessRunner.RunPowerShellSync(
+                $"Get-NetAdapterRsc -Name '{escaped}' -ErrorAction SilentlyContinue | Select-Object -First 1 | ForEach-Object {{ \"$($_.IPv4Enabled),$($_.IPv6Enabled)\" }}",
+                5000);
+            var raw = res.StdOut.Trim();
+            if (!raw.Contains(',')) return null;
+            var parts = raw.Split(',');
+            bool v4 = parts[0].Trim().Equals("True", StringComparison.OrdinalIgnoreCase);
+            bool v6 = parts[1].Trim().Equals("True", StringComparison.OrdinalIgnoreCase);
+            return v4 || v6;
+        }
+        catch
+        {
+            return null;
         }
     }
 

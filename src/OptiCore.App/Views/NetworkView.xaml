@@ -10,8 +10,8 @@
                     <TextBlock x:Name="AdapterSummaryText" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,0"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Button Content="{DynamicResource Str_ImprovePing}" Style="{StaticResource PrimaryButton}" Click="ImprovePingBtn_Click"/>
-                    <controls:InfoBubble Tip="Önce ping ölçer, ardından önerilen ağ ayarlarını uygular, DNS önbelleğini temizler ve sonucu karşılaştırır."/>
+                    <Button x:Name="ImprovePingBtn" Content="{DynamicResource Str_ImprovePing}" Style="{StaticResource PrimaryButton}" Click="ImprovePingBtn_Click"/>
+                    <controls:InfoBubble Tip="Bağlantı türünüze (Wi-Fi veya Ethernet) özel optimizasyonları uygular; önce/sonra modem &amp; internet pingini ölçer ve kötüleşme olursa tek tıkla geri alma sunar."/>
                 </StackPanel>
             </DockPanel>
 
@@ -21,9 +21,11 @@
                     <DockPanel Margin="0,0,0,8">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="Wi-Fi Analizörü &amp; Kablosuz Optimizasyon" FontSize="14.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                            <controls:InfoBubble Tip="Ethernet yerine Wi-Fi kullananlar için DFS radar kanalı, sinyal/RSSI, komşu kanal yoğunluğu, 15 sn modem spike testi ve kayıtlı ağ otomatik geçiş yönetimi."/>
+                            <controls:InfoBubble Tip="Ethernet yerine Wi-Fi kullananlar için RSC, DFS radar kanalı, sinyal/RSSI, komşu kanal yoğunluğu, 15 sn modem spike testi ve arka plan tarama yönetimi."/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
+                            <Button x:Name="ToggleBgScanBtn" Content="Tarama Spike'ını Kapat" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="ToggleBgScanBtn_Click"
+                                    ToolTip="Windows'un 60 sn'de bir yaptığı arka plan Wi-Fi ağ taramasını duraklatır/açar (oyunda 100+ ms spike'ı önler)."/>
                             <Button Content="Modem Spike Testi (15 sn)" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="RunRouterSpikeBtn_Click"/>
                             <Button Content="Kanal Yoğunluğu Tara" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="ScanWifiChannelsBtn_Click"/>
                             <Button Content="Wi-Fi Profilleri" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="RefreshWifiProfilesBtn_Click"/>

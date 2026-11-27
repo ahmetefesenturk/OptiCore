@@ -288,7 +288,7 @@ public partial class MainWindow : Window
     private void UpdateAdminBadgeText()
     {
         var key = _isAdmin ? "Str_AdminBadge" : "Str_LimitedBadge";
-        AdminBadgeText.Text = LocalizationManager.Get(key, _isAdmin ? "Yönetici • v2.5" : "Sınırlı Yetki • v2.5");
+        AdminBadgeText.Text = LocalizationManager.Get(key, _isAdmin ? "Yönetici • v2.6" : "Sınırlı Yetki • v2.6");
     }
 
     public void ReloadProfile()

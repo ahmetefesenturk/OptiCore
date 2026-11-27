@@ -45,12 +45,14 @@ internal static class NetworkTweaks
 
             BuildNetshTcpTweak(),
             BuildAdapterPowerManagementTweak(),
+            BuildRscOffTweak(),
             BuildInterruptModerationTweak(),
             BuildEthernetEeeOffTweak(),
             BuildEthernetFlowControlOffTweak(),
             BuildQosGamingTweak(),
             BuildWifiPowerMaxTweak(),
             BuildWifiDriverAntiSpikeTweak(),
+            BuildWifiPreferred5GhzTweak(),
             BuildWifiBgScanOffTweak(),
 
             new RegistryTweak(
@@ -121,11 +123,13 @@ internal static class NetworkTweaks
 
         return new CommandTweak(
             "net-nagle",
-            "Nagle Algoritmasını Kapat (TcpAckFrequency / TCPNoDelay)",
-            "Küçük oyun paketlerinin biriktirilmeden anında gönderilmesini sağlayarak gecikmeyi düşürür.",
+            "Nagle Algoritmasını Kapat (Kablolu Ethernet)",
+            "Kablolu bağlantıda küçük oyun paketlerinin biriktirilmeden anında gönderilmesini sağlar.",
             TweakCategory.Network,
             TweakRisk.Guvenli,
             false,
+            applicable: p => p.ActiveAdapter?.IsEthernet == true,
+            warningNote: "Yalnızca kablolu Ethernet içindir; Wi-Fi bağlantıda TcpAckFrequency=1 ters etki yapıp ping dalgalanmasını artırabilir.",
             getState: () =>
             {
                 var keys = GetActiveInterfaceSubKeys();
@@ -165,8 +169,8 @@ internal static class NetworkTweaks
     {
         return new CommandTweak(
             "net-tcp-global",
-            "TCP Genel Ayarlarını Optimize Et (AutoTuning / RSS / CTCP)",
-            "TCP pencere ölçekleme (normal), RSS ve düşük gecikmeli tıkanıklık denetimini ayarlar.",
+            "Windows 11 Modern TCP Yığını (CUBIC / RSS / 1000ms RTO)",
+            "Windows 11 düşük gecikmeli modern TCP ayarlarını (Normal AutoTuning, RSS, RFC1323 Timestamps, 1000ms RTO ve CUBIC) uygular.",
             TweakCategory.Network,
             TweakRisk.Guvenli,
             false,
@@ -177,13 +181,14 @@ internal static class NetworkTweaks
                     var scope = new ManagementScope(@"\\.\root\StandardCimv2");
                     scope.Connect();
                     using var searcher = new ManagementObjectSearcher(scope,
-                        new ObjectQuery("SELECT AutoTuningLevelLocal FROM MSFT_NetTCPSetting WHERE SettingName='Internet'"));
+                        new ObjectQuery("SELECT AutoTuningLevelLocal, CongestionProvider FROM MSFT_NetTCPSetting WHERE SettingName='Internet'"));
                     foreach (ManagementObject obj in searcher.Get())
                     {
-                        var v = obj["AutoTuningLevelLocal"]?.ToString() ?? "";
-                        return (v == "3" || v.Equals("Normal", StringComparison.OrdinalIgnoreCase))
-                            ? TweakState.Applied
-                            : TweakState.NotApplied;
+                        var auto = obj["AutoTuningLevelLocal"]?.ToString() ?? "";
+                        var cc = obj["CongestionProvider"]?.ToString() ?? "";
+                        bool autoOk = auto == "3" || auto.Equals("Normal", StringComparison.OrdinalIgnoreCase);
+                        bool ccOk = cc == "4" || cc.Contains("CUBIC", StringComparison.OrdinalIgnoreCase);
+                        return (autoOk && ccOk) ? TweakState.Applied : TweakState.NotApplied;
                     }
                     return TweakState.Unknown;
                 }
@@ -194,18 +199,22 @@ internal static class NetworkTweaks
             },
             apply: () =>
             {
-                BackupStore.EnsureCustomBackup("net-tcp-global", "applied", "net-tcp-global", "TCP Genel Ayarları");
+                BackupStore.EnsureCustomBackup("net-tcp-global", "applied", "net-tcp-global", "TCP Modern Ayarları");
                 TryNetsh("int tcp set global autotuninglevel=normal");
                 TryNetsh("int tcp set global rss=enabled");
-                TryNetsh("int tcp set global timestamps=disabled");
-                TryNetsh("int tcp set global initialRto=2000");
-                TryNetsh("int tcp set supplemental internet congestionprovider=ctcp");
+                TryNetsh("int tcp set global ecncapability=disabled");
+                TryNetsh("int tcp set global nonsackrttresiliency=disabled");
+                TryNetsh("int tcp set global timestamps=allowed");
+                TryNetsh("int tcp set global initialRto=1000");
+                TryNetsh("int tcp set supplemental internet congestionprovider=cubic");
             },
             revert: () =>
             {
                 BackupStore.PopCustomBackup("net-tcp-global");
                 TryNetsh("int tcp set global autotuninglevel=normal");
-                TryNetsh("int tcp set global initialRto=3000");
+                TryNetsh("int tcp set global ecncapability=disabled");
+                TryNetsh("int tcp set global timestamps=allowed");
+                TryNetsh("int tcp set global initialRto=1000");
                 TryNetsh("int tcp set supplemental internet congestionprovider=default");
             });
 
@@ -511,23 +520,87 @@ internal static class NetworkTweaks
             });
     }
 
+    private static CommandTweak BuildRscOffTweak()
+    {
+        return new CommandTweak(
+            "net-rsc-off",
+            "Ağ Paketi Birleştirmeyi (RSC) Kapat (Wi-Fi / Ethernet Spike Önleyici)",
+            "Wi-Fi 6 ve Ethernet kartlarında paketleri birleştirip bekleterek oyun pingini sıçratan Receive Segment Coalescing (RSC) özelliğini kapatır.",
+            TweakCategory.Network,
+            TweakRisk.Orta,
+            false,
+            applicable: p => p.ActiveAdapter != null,
+            warningNote: "Uygulanırken ağ bağlantısı 1–2 sn yenilenebilir; tek tıkla eski haline döner.",
+            getState: () =>
+            {
+                var adapterName = Services.SystemProfiler.ReadActiveAdapter()?.Name;
+                if (string.IsNullOrWhiteSpace(adapterName)) return TweakState.Unknown;
+                var escaped = adapterName.Replace("'", "''");
+                var res = ProcessRunner.RunPowerShellSync(
+                    $"Get-NetAdapterRsc -Name '{escaped}' -ErrorAction SilentlyContinue | Select-Object -First 1 | ForEach-Object {{ \"$($_.IPv4Enabled),$($_.IPv6Enabled)\" }}",
+                    6000);
+                var raw = res.StdOut.Trim();
+                if (string.IsNullOrWhiteSpace(raw) || !raw.Contains(',')) return TweakState.Unknown;
+                var parts = raw.Split(',');
+                bool v4 = parts[0].Trim().Equals("True", StringComparison.OrdinalIgnoreCase);
+                bool v6 = parts[1].Trim().Equals("True", StringComparison.OrdinalIgnoreCase);
+                return (!v4 && !v6) ? TweakState.Applied : TweakState.NotApplied;
+            },
+            apply: () =>
+            {
+                var adapterName = Services.SystemProfiler.ReadActiveAdapter()?.Name
+                    ?? throw new InvalidOperationException("Etkin ağ bağdaştırıcısı bulunamadı.");
+                var escaped = adapterName.Replace("'", "''");
+                var cur = ProcessRunner.RunPowerShellSync(
+                    $"Get-NetAdapterRsc -Name '{escaped}' -ErrorAction SilentlyContinue | Select-Object -First 1 | ForEach-Object {{ \"$($_.IPv4Enabled),$($_.IPv6Enabled)\" }}",
+                    6000).StdOut.Trim();
+                BackupStore.EnsureCustomBackup("net-rsc-off", string.IsNullOrWhiteSpace(cur) ? "True,True" : cur, "net-rsc-off", $"RSC ({adapterName})");
+                var res = ProcessRunner.RunPowerShellSync($"Disable-NetAdapterRsc -Name '{escaped}' -IPv4 -IPv6 -ErrorAction Stop", 10000);
+                if (res.ExitCode != 0)
+                    throw new InvalidOperationException($"RSC kapatılamadı: {res.StdErr.Trim()}");
+            },
+            revert: () =>
+            {
+                var orig = BackupStore.PopCustomBackup("net-rsc-off") ?? "True,True";
+                var adapterName = Services.SystemProfiler.ReadActiveAdapter()?.Name;
+                if (string.IsNullOrWhiteSpace(adapterName)) return;
+                var escaped = adapterName.Replace("'", "''");
+                var parts = orig.Split(',');
+                bool v4 = parts.Length < 1 || parts[0].Trim().Equals("True", StringComparison.OrdinalIgnoreCase);
+                bool v6 = parts.Length < 2 || parts[1].Trim().Equals("True", StringComparison.OrdinalIgnoreCase);
+                var flags = $"{(v4 ? "-IPv4" : "")} {(v6 ? "-IPv6" : "")}".Trim();
+                if (string.IsNullOrWhiteSpace(flags)) flags = "-IPv4 -IPv6";
+                ProcessRunner.RunPowerShellSync($"Enable-NetAdapterRsc -Name '{escaped}' {flags} -ErrorAction SilentlyContinue", 10000);
+            });
+    }
+
     private static CommandTweak BuildWifiDriverAntiSpikeTweak()
     {
-        (string Keyword, string TargetValue)[] driverTargets =
+        (string Keyword, string[] PreferredLabels, string FallbackValue)[] driverSpecs =
         {
-            ("RoamIndicateTh", "1"),
-            ("RoamAggressiveness", "1"),
-            ("RoamingAggressiveness", "1"),
-            ("RoamSensitivityLevel", "1"),
-            ("LowPowerEnable", "0"),
-            ("PowerSaveMode", "0"),
-            ("UAPSDSupport", "0")
+            ("RoamIndicateTh", new[] { "Lowest", "Minimum", "Min", "Disabled" }, "1"),
+            ("RoamAggressiveness", new[] { "Lowest", "Minimum", "Min", "Disabled" }, "1"),
+            ("RoamingAggressiveness", new[] { "Lowest", "Minimum", "Min", "Disabled" }, "1"),
+            ("RoamSensitivityLevel", new[] { "Lowest", "Minimum", "Min", "Disabled" }, "1"),
+            ("LowPowerEnable", new[] { "Disabled", "Off", "No SMPS" }, "0"),
+            ("PowerSaveMode", new[] { "Disabled", "Off", "CAM", "No SMPS" }, "0"),
+            ("MIMOPowerSaveMode", new[] { "No SMPS", "Disabled", "Off" }, "0"),
+            ("UAPSDSupport", new[] { "Disabled", "Off" }, "0"),
+            ("uAPSD", new[] { "Disabled", "Off" }, "0"),
+            ("TxPowerLevel", new[] { "Highest", "100%", "Maximum" }, "0"),
+            ("TransmitPower", new[] { "Highest", "100%", "Maximum" }, "5")
         };
+
+        string ResolveTarget(string nicKey, (string Keyword, string[] PreferredLabels, string FallbackValue) spec)
+        {
+            var enumMap = NicDriverEnumHelper.ReadParamEnum(nicKey, spec.Keyword);
+            return NicDriverEnumHelper.ResolveEnumValue(enumMap, spec.PreferredLabels) ?? spec.FallbackValue;
+        }
 
         return new CommandTweak(
             "net-wifi-roam-power",
             "Wi-Fi Sürücü Roaming & Güç Tasarrufunu Optimize Et",
-            "Wi-Fi kartının daha iyi AP aramak için yaptığı ping sıçratan taramaları en aza indirir ve sürücü uyku modunu kapatır.",
+            "Wi-Fi kartının (MediaTek/Intel/Realtek) sürücü parametre tablosunu okuyarak güç tasarrufunu kapatır, verici gücünü en üste ve dolaşım hassasiyetini en düşüğe ayarlar.",
             TweakCategory.Network,
             TweakRisk.Orta,
             false,
@@ -539,11 +612,12 @@ internal static class NetworkTweaks
                 if (nicKey == null) return TweakState.Unknown;
 
                 bool foundAny = false;
-                foreach (var (kw, target) in driverTargets)
+                foreach (var spec in driverSpecs)
                 {
-                    var cur = RegistryHelper.ReadValue(RegistryHive.LocalMachine, nicKey, kw)?.ToString()?.Trim();
+                    var cur = RegistryHelper.ReadValue(RegistryHive.LocalMachine, nicKey, spec.Keyword)?.ToString()?.Trim();
                     if (string.IsNullOrEmpty(cur)) continue;
                     foundAny = true;
+                    var target = ResolveTarget(nicKey, spec);
                     if (!string.Equals(cur, target, StringComparison.OrdinalIgnoreCase))
                         return TweakState.NotApplied;
                 }
@@ -556,18 +630,26 @@ internal static class NetworkTweaks
                 var adapterName = Services.SystemProfiler.ReadActiveAdapter()?.Name;
                 var escapedAdapter = adapterName?.Replace("'", "''") ?? "";
 
-                foreach (var (kw, target) in driverTargets)
+                foreach (var spec in driverSpecs)
                 {
-                    var cur = RegistryHelper.ReadValue(RegistryHive.LocalMachine, nicKey, kw)?.ToString();
+                    var cur = RegistryHelper.ReadValue(RegistryHive.LocalMachine, nicKey, spec.Keyword)?.ToString()?.Trim();
                     if (cur == null) continue;
+                    var target = ResolveTarget(nicKey, spec);
 
-                    BackupStore.EnsureRegistryBackup(RegistryHive.LocalMachine, nicKey, kw, "net-wifi-roam-power", $"Wi-Fi {kw}");
-                    RegistryHelper.WriteValue(RegistryHive.LocalMachine, nicKey, kw, RegistryValueKind.String, target);
+                    BackupStore.EnsureRegistryBackup(RegistryHive.LocalMachine, nicKey, spec.Keyword, "net-wifi-roam-power", $"Wi-Fi {spec.Keyword}");
+                    if (string.Equals(cur, target, StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    RegistryHelper.WriteValue(RegistryHive.LocalMachine, nicKey, spec.Keyword, RegistryValueKind.String, target);
                     if (!string.IsNullOrEmpty(escapedAdapter))
                     {
                         ProcessRunner.RunPowerShellSync(
-                            $"Set-NetAdapterAdvancedProperty -Name '{escapedAdapter}' -RegistryKeyword '{kw}' -RegistryValue '{target}' -ErrorAction SilentlyContinue");
+                            $"Set-NetAdapterAdvancedProperty -Name '{escapedAdapter}' -RegistryKeyword '{spec.Keyword}' -RegistryValue '{target}' -NoRestart -ErrorAction SilentlyContinue");
                     }
+                }
+                if (!string.IsNullOrEmpty(escapedAdapter))
+                {
+                    ProcessRunner.RunPowerShellSync($"Restart-NetAdapter -Name '{escapedAdapter}' -Confirm:$false -ErrorAction SilentlyContinue", 12000);
                 }
             },
             revert: () =>
@@ -578,9 +660,89 @@ internal static class NetworkTweaks
                 var adapterName = Services.SystemProfiler.ReadActiveAdapter()?.Name;
                 var escapedAdapter = adapterName?.Replace("'", "''") ?? "";
 
-                foreach (var (kw, _) in driverTargets)
+                foreach (var spec in driverSpecs)
                 {
-                    BackupStore.RestoreRegistryBackup(RegistryHive.LocalMachine, nicKey, kw);
+                    BackupStore.RestoreRegistryBackup(RegistryHive.LocalMachine, nicKey, spec.Keyword);
+                    var restored = RegistryHelper.ReadValue(RegistryHive.LocalMachine, nicKey, spec.Keyword)?.ToString()?.Trim();
+                    if (!string.IsNullOrEmpty(restored) && !string.IsNullOrEmpty(escapedAdapter))
+                    {
+                        ProcessRunner.RunPowerShellSync(
+                            $"Set-NetAdapterAdvancedProperty -Name '{escapedAdapter}' -RegistryKeyword '{spec.Keyword}' -RegistryValue '{restored}' -NoRestart -ErrorAction SilentlyContinue");
+                    }
+                }
+                if (!string.IsNullOrEmpty(escapedAdapter))
+                {
+                    ProcessRunner.RunPowerShellSync($"Restart-NetAdapter -Name '{escapedAdapter}' -Confirm:$false -ErrorAction SilentlyContinue", 12000);
+                }
+            });
+    }
+
+    private static CommandTweak BuildWifiPreferred5GhzTweak()
+    {
+        string[] keywords = { "PreferredBand", "RoamingPreferredBandType" };
+        string[] prefLabels = { "Prefer 5GHz", "5GHz", "5 GHz" };
+
+        return new CommandTweak(
+            "net-wifi-pref-5ghz",
+            "Wi-Fi 5 GHz Bandını Önceliklendir (Preferred Band)",
+            "Çift bantlı modemlerde Wi-Fi kartının oyun ortasında kalabalık 2.4 GHz bandına düşmesini önler.",
+            TweakCategory.Network,
+            TweakRisk.Orta,
+            false,
+            applicable: p => p.ActiveAdapter?.IsWifi == true,
+            warningNote: "Modemin 5 GHz kapsama alanı dışındaysanız tekrar eski haline alabilirsiniz.",
+            getState: () =>
+            {
+                var nicKey = FindActiveNicClassSubKey();
+                if (nicKey == null) return TweakState.Unknown;
+                foreach (var kw in keywords)
+                {
+                    var cur = RegistryHelper.ReadValue(RegistryHive.LocalMachine, nicKey, kw)?.ToString()?.Trim();
+                    if (string.IsNullOrEmpty(cur)) continue;
+                    var enumMap = NicDriverEnumHelper.ReadParamEnum(nicKey, kw);
+                    var target = NicDriverEnumHelper.ResolveEnumValue(enumMap, prefLabels) ?? "2";
+                    return string.Equals(cur, target, StringComparison.OrdinalIgnoreCase)
+                        ? TweakState.Applied
+                        : TweakState.NotApplied;
+                }
+                return TweakState.Unknown;
+            },
+            apply: () =>
+            {
+                var nicKey = FindActiveNicClassSubKey()
+                    ?? throw new InvalidOperationException("Wi-Fi bağdaştırıcısı bulunamadı.");
+                var adapterName = Services.SystemProfiler.ReadActiveAdapter()?.Name;
+                var escapedAdapter = adapterName?.Replace("'", "''") ?? "";
+
+                foreach (var kw in keywords)
+                {
+                    var cur = RegistryHelper.ReadValue(RegistryHive.LocalMachine, nicKey, kw)?.ToString()?.Trim();
+                    if (cur == null) continue;
+                    var enumMap = NicDriverEnumHelper.ReadParamEnum(nicKey, kw);
+                    var target = NicDriverEnumHelper.ResolveEnumValue(enumMap, prefLabels) ?? "2";
+
+                    BackupStore.EnsureRegistryBackup(RegistryHive.LocalMachine, nicKey, kw, "net-wifi-pref-5ghz", $"Wi-Fi {kw}");
+                    if (!string.Equals(cur, target, StringComparison.OrdinalIgnoreCase))
+                    {
+                        RegistryHelper.WriteValue(RegistryHive.LocalMachine, nicKey, kw, RegistryValueKind.String, target);
+                        if (!string.IsNullOrEmpty(escapedAdapter))
+                        {
+                            ProcessRunner.RunPowerShellSync(
+                                $"Set-NetAdapterAdvancedProperty -Name '{escapedAdapter}' -RegistryKeyword '{kw}' -RegistryValue '{target}' -ErrorAction SilentlyContinue");
+                        }
+                    }
+                    break;
+                }
+            },
+            revert: () =>
+            {
+                var nicKey = FindActiveNicClassSubKey();
+                if (nicKey == null) return;
+                var adapterName = Services.SystemProfiler.ReadActiveAdapter()?.Name;
+                var escapedAdapter = adapterName?.Replace("'", "''") ?? "";
+                foreach (var kw in keywords)
+                {
+                    if (!BackupStore.RestoreRegistryBackup(RegistryHive.LocalMachine, nicKey, kw)) continue;
                     var restored = RegistryHelper.ReadValue(RegistryHive.LocalMachine, nicKey, kw)?.ToString()?.Trim();
                     if (!string.IsNullOrEmpty(restored) && !string.IsNullOrEmpty(escapedAdapter))
                     {
@@ -632,5 +794,43 @@ internal static class NetworkTweaks
                 var escaped = adapterName.Replace("\"", "");
                 ProcessRunner.RunSync("netsh", $"wlan set autoconfig enabled=yes interface=\"{escaped}\"", 6000);
             });
+    }
+}
+
+internal static class NicDriverEnumHelper
+{
+    internal static Dictionary<string, string> ReadParamEnum(string nicClassSubKey, string keyword)
+    {
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            using var hklm = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
+            using var enumKey = hklm.OpenSubKey($@"{nicClassSubKey}\Ndi\params\{keyword}\enum", writable: false);
+            if (enumKey == null) return map;
+            foreach (var name in enumKey.GetValueNames())
+            {
+                var val = enumKey.GetValue(name)?.ToString()?.Trim();
+                if (!string.IsNullOrWhiteSpace(name) && !string.IsNullOrWhiteSpace(val))
+                    map[name.Trim()] = val;
+            }
+        }
+        catch { }
+        return map;
+    }
+
+    internal static string? ResolveEnumValue(IReadOnlyDictionary<string, string> enumMap, params string[] preferredLabels)
+    {
+        if (enumMap.Count == 0 || preferredLabels.Length == 0)
+            return null;
+
+        foreach (var preferred in preferredLabels)
+        {
+            foreach (var kv in enumMap)
+            {
+                if (kv.Value.Contains(preferred, StringComparison.OrdinalIgnoreCase))
+                    return kv.Key;
+            }
+        }
+        return null;
     }
 }

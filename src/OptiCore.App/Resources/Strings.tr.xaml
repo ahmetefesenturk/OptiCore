@@ -21,8 +21,8 @@
     <sys:String x:Key="Str_Ok">Tamam</sys:String>
     <sys:String x:Key="Str_Yes">Evet</sys:String>
     <sys:String x:Key="Str_No">Hayır</sys:String>
-    <sys:String x:Key="Str_AdminBadge">Yönetici • v2.5</sys:String>
-    <sys:String x:Key="Str_LimitedBadge">Sınırlı Yetki • v2.5</sys:String>
+    <sys:String x:Key="Str_AdminBadge">Yönetici • v2.6</sys:String>
+    <sys:String x:Key="Str_LimitedBadge">Sınırlı Yetki • v2.6</sys:String>
 
     <!-- Overview -->
     <sys:String x:Key="Str_OverviewTitle">Genel Bakış</sys:String>

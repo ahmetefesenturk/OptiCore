@@ -99,14 +99,15 @@ internal static class PcTweaks
             new RegistryTweak(
                 "pc-bg-apps",
                 "Arka Plan UWP Uygulamalarını Kapat",
-                "Kullanmadığınız mağaza uygulamalarının arka planda RAM ve CPU harcamasını engeller.",
+                "Mağaza uygulamalarının arka planda çalışmasını kapatır (Windows 11 Ekran Alıntısı Aracını etkileyebilir).",
                 TweakCategory.Pc,
-                TweakRisk.Guvenli,
+                TweakRisk.Orta,
                 false,
                 new[]
                 {
                     new RegistryEntrySpec(RegistryHive.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications", "GlobalUserDisabled", RegistryValueKind.DWord, 1)
-                }),
+                },
+                warningNote: "Windows 11 Ekran Alıntısı Aracı (Snipping Tool) ilk denemede ekran görüntüsü almayabilir; yaşarsanız bu ayarı kapatın."),
 
             new RegistryTweak(
                 "pc-startup-delay",
@@ -211,18 +212,7 @@ internal static class PcTweaks
                     new RegistryEntrySpec(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Edge", "BackgroundModeEnabled", RegistryValueKind.DWord, 0)
                 }),
 
-            new RegistryTweak(
-                "pc-widgets-search-off",
-                "Widgets ve Başlat Web Aramasını Kapat",
-                "Görev çubuğu Widgets düğmesini kaldırır ve Başlat menüsü aramasını hızlandırır.",
-                TweakCategory.Pc,
-                TweakRisk.Guvenli,
-                false,
-                new[]
-                {
-                    new RegistryEntrySpec(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Dsh", "AllowNewsAndInterests", RegistryValueKind.DWord, 0),
-                    new RegistryEntrySpec(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\Explorer", "DisableSearchBoxSuggestions", RegistryValueKind.DWord, 1)
-                }),
+            BuildWidgetsAndSearchOffTweak(),
 
             BuildNtfsPerfTweak(),
 
@@ -660,6 +650,43 @@ internal static class PcTweaks
             {
                 BackupStore.RestoreRegistryBackup(RegistryHive.LocalMachine, fsKey, "NtfsDisableLastAccessUpdate");
                 BackupStore.RestoreRegistryBackup(RegistryHive.LocalMachine, fsKey, "NtfsDisable8dot3NameCreation");
+            });
+    }
+
+    private static CommandTweak BuildWidgetsAndSearchOffTweak()
+    {
+        const string explorerPol = @"SOFTWARE\Policies\Microsoft\Windows\Explorer";
+        const string dshPol = @"SOFTWARE\Policies\Microsoft\Dsh";
+        return new CommandTweak(
+            "pc-widgets-search-off",
+            "Widgets ve Başlat Web Aramasını Kapat",
+            "Başlat menüsü web aramasını kapatır ve izin verilen sistemlerde Widgets ilkesini devre dışı bırakır.",
+            TweakCategory.Pc,
+            TweakRisk.Guvenli,
+            false,
+            getState: () =>
+            {
+                var web = RegistryHelper.ReadValue(RegistryHive.LocalMachine, explorerPol, "DisableSearchBoxSuggestions");
+                return RegistryHelper.ValuesMatch(web, 1, RegistryValueKind.DWord) ? TweakState.Applied : TweakState.NotApplied;
+            },
+            apply: () =>
+            {
+                BackupStore.EnsureRegistryBackup(RegistryHive.LocalMachine, explorerPol, "DisableSearchBoxSuggestions", "pc-widgets-search-off", "Başlat Web Araması");
+                RegistryHelper.WriteValue(RegistryHive.LocalMachine, explorerPol, "DisableSearchBoxSuggestions", RegistryValueKind.DWord, 1);
+
+                // Dsh policy key can be protected by Windows 11 UCPD.sys on some 24H2/25H2 builds; apply best-effort.
+                try
+                {
+                    BackupStore.EnsureRegistryBackup(RegistryHive.LocalMachine, dshPol, "AllowNewsAndInterests", "pc-widgets-search-off", "Widgets İlkesi");
+                    RegistryHelper.WriteValue(RegistryHive.LocalMachine, dshPol, "AllowNewsAndInterests", RegistryValueKind.DWord, 0);
+                }
+                catch { }
+            },
+            revert: () =>
+            {
+                BackupStore.RestoreRegistryBackup(RegistryHive.LocalMachine, explorerPol, "DisableSearchBoxSuggestions");
+                try { BackupStore.RestoreRegistryBackup(RegistryHive.LocalMachine, dshPol, "AllowNewsAndInterests"); }
+                catch { }
             });
     }
 }
