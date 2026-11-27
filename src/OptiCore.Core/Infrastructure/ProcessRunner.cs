@@ -40,7 +40,7 @@ public static class ProcessRunner
     public static ProcessResult RunPowerShellSync(string script, int timeoutMs = 45000)
     {
         var encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(
-            "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " + script));
+            "$ProgressPreference = 'SilentlyContinue'; [Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " + script));
         return RunSync("powershell.exe",
             $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand {encoded}",
             timeoutMs,
@@ -54,7 +54,7 @@ public static class ProcessRunner
         int timeoutMs = 300000)
     {
         var encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(
-            "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " + script));
+            "$ProgressPreference = 'SilentlyContinue'; [Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " + script));
         return RunAsync("powershell.exe",
             $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand {encoded}",
             progress,
@@ -125,6 +125,10 @@ public static class ProcessRunner
             if (e.Data == null) return;
             var cleaned = e.Data.Replace("\0", string.Empty);
             if (string.IsNullOrWhiteSpace(cleaned)) return;
+            if (cleaned.Trim().Equals("#< CLIXML", StringComparison.OrdinalIgnoreCase)
+                || (cleaned.TrimStart().StartsWith("<Objs ", StringComparison.OrdinalIgnoreCase)
+                    && !cleaned.Contains("S=\"Error\"", StringComparison.OrdinalIgnoreCase)))
+                return;
             lock (errSb) errSb.AppendLine(cleaned);
             progress?.Report($"[HATA] {cleaned}");
         };

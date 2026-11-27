@@ -137,4 +137,14 @@ public sealed class TroubleshooterAndV25Tests
         Assert.Equal(TweakRisk.Guvenli, widgetsTweak.Risk);
         _ = widgetsTweak.GetState();
     }
+
+    [Fact]
+    public void ProcessRunner_PowerShellSuppressesClixmlProgressOutput()
+    {
+        var res = ProcessRunner.RunPowerShellSync("Write-Progress -Activity 'Test' -Status 'Running' -PercentComplete 50; Write-Output 'OK'", 15000);
+        Assert.Equal(0, res.ExitCode);
+        Assert.Contains("OK", res.StdOut);
+        Assert.DoesNotContain("CLIXML", res.StdErr, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("<Objs", res.StdErr, StringComparison.OrdinalIgnoreCase);
+    }
 }
