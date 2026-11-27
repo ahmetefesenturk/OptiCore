@@ -33,8 +33,6 @@ public partial class OverviewView : UserControl
     {
         InitializeComponent();
         _host = host;
-        AutoGameBoostCheck.IsChecked = SettingsStore.Load().AutoGameBoostEnabled;
-        UpdateGameSessionButton();
         UpdateWorkProfileButtons();
     }
 
@@ -70,31 +68,16 @@ public partial class OverviewView : UserControl
         });
 
         UpdateWorkProfileButtons();
-        UpdateGameSessionButton();
         await RefreshChecklistAsync(force: true);
 
         if (result != null)
             MessageBox.Show(result.Summary, $"Çalışma Profili: {result.DisplayName}", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
-    public void UpdateGameSessionButton()
-    {
-        GameSessionBtnText.Text = GameBoostService.IsSessionActive
-            ? "Oturumu Bitir"
-            : "Oyun Oturumu";
-    }
-
-    private void AutoGameBoostCheck_Click(object sender, RoutedEventArgs e)
-    {
-        var enabled = AutoGameBoostCheck.IsChecked == true;
-        SettingsStore.Update(s => s.AutoGameBoostEnabled = enabled);
-    }
-
     private async void GameSessionBtn_Click(object sender, RoutedEventArgs e)
     {
-        await _host.ToggleGameSessionAsync();
-        UpdateGameSessionButton();
-        await RefreshChecklistAsync();
+        await _host.PrepareForGamingAsync();
+        await RefreshChecklistAsync(force: true);
     }
 
     public void BindProfile(SystemProfile profile)

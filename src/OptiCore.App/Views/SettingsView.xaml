@@ -22,12 +22,6 @@
                         <Button Content="Profili İçe Aktar" Style="{StaticResource SecondaryButton}" Margin="0,0,8,6" Click="ImportProfileBtn_Click"/>
                         <Button Content="Yenile" Style="{StaticResource SecondaryButton}" Margin="0,0,0,6" Click="RefreshBackupsBtn_Click"/>
                     </WrapPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0" VerticalAlignment="Center">
-                        <CheckBox x:Name="MinimizeToTrayCheck" Style="{StaticResource ToggleSwitchStyle}"
-                                  Content="Kapatınca sistem tepsisine küçült" FontSize="12"
-                                  Click="MinimizeToTrayCheck_Click"/>
-                        <controls:InfoBubble Tip="Pencere kapatıldığında uygulamayı tamamen kapatmak yerine sağ alt sistem tepsisinde bekletir."/>
-                    </StackPanel>
                 </StackPanel>
             </Border>
 

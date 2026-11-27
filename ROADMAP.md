@@ -25,11 +25,11 @@
 ---
 
 ## Faz 2 — Arka Plan / Sürekli Çalışan Özelliklerin Temizlenmesi
-- [ ] **Sistem tepsisini kaldır:** `src/OptiCore.App/Infrastructure/TrayIconHelper.cs` dosyasını, `MainWindow.xaml` içindeki *"Tepsiye Küçült"* butonunu, `SettingsView.xaml` içindeki *"Kapatınca sistem tepsisine küçült"* seçeneğini ve `SettingsStore.MinimizeToTrayEnabled` ayarını kaldır; `X`'e basıldığında uygulama tamamen çıksın.
-- [ ] **Otomatik arka plan taramalarını kaldır:** `OverviewView.xaml` içindeki *"Otomatik oyun hızlandırma"* (`AutoGameBoostEnabled`), `CleanupView.xaml` içindeki *"Otomatik temizle (boş RAM %20 altı)"* (`AutoRamCleanEnabled`) ve `MainWindow.xaml.cs` içindeki ilgili arka plan kontrol döngülerini kaldır.
-- [ ] **`Oyun Oturumu` → `Oyun Öncesi Hazırla`:** Sürekli açık kalmayı gerektiren `0.5 ms` oturum zamanlayıcısı yerine, tek tıkla **Standby RAM temizle + arka plan indirmelerini duraklat + DNS önbelleğini temizle** adımlarını uygulayıp oyuna geçmeye hazır hale getiren tek seferlik aksiyon (`GameBoostService`) yap.
-- [ ] **Kalıcı çalışma profilleri:** `WorkProfileService` (`Oyun / Geliştirici / Dengeli`) tamamen kalıcı sistem ayarlarını uygulayacak şekilde güncelle (açık oturum bağımlılığı olmadan).
-- [ ] **Dokümantasyon & Doğrulama:** `README.md` ve `OptiCore.SelfTest` kontrollerini güncelle, derle, test et, commit & `git push`.
+- [x] **Sistem tepsisini kaldır:** `src/OptiCore.App/Infrastructure/TrayIconHelper.cs` dosyasını, `MainWindow.xaml` içindeki *"Tepsiye Küçült"* butonunu, `SettingsView.xaml` içindeki *"Kapatınca sistem tepsisine küçült"* seçeneğini ve `SettingsStore.MinimizeToTrayEnabled` ayarını kaldır; `X`'e basıldığında uygulama tamamen çıksın.
+- [x] **Otomatik arka plan taramalarını kaldır:** `OverviewView.xaml` içindeki *"Otomatik oyun hızlandırma"* (`AutoGameBoostEnabled`), `CleanupView.xaml` içindeki *"Otomatik temizle (boş RAM %20 altı)"* (`AutoRamCleanEnabled`) ve `MainWindow.xaml.cs` içindeki ilgili arka plan kontrol döngülerini kaldır.
+- [x] **`Oyun Oturumu` → `Oyun Öncesi Hazırla`:** Sürekli açık kalmayı gerektiren `0.5 ms` oturum zamanlayıcısı yerine, tek tıkla **Standby RAM temizle + arka plan indirmelerini duraklat + DNS önbelleğini temizle** adımlarını uygulayıp oyuna geçmeye hazır hale getiren tek seferlik aksiyon (`GameBoostService`) yap.
+- [x] **Kalıcı çalışma profilleri:** `WorkProfileService` (`Oyun / Geliştirici / Dengeli`) tamamen kalıcı sistem ayarlarını uygulayacak şekilde güncelle (açık oturum bağımlılığı olmadan).
+- [x] **Dokümantasyon & Doğrulama:** `README.md` ve `OptiCore.SelfTest` kontrollerini güncelle, derle, test et, commit & `git push`.
 
 ---
 

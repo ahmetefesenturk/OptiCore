@@ -10,14 +10,13 @@ public sealed class AppSettings
     public List<string> CustomPingHosts { get; set; } = new();
     public List<string> MyGameExes { get; set; } = new();
     public List<string> DefenderExclusionFolders { get; set; } = new();
-    public bool AutoRamCleanEnabled { get; set; }
-    public bool AutoGameBoostEnabled { get; set; }
-    public bool MinimizeToTrayEnabled { get; set; }
     public DateTime? LastRamCleanUtc { get; set; }
     public double LastRamFreedMb { get; set; }
     public bool BackgroundDownloadsPaused { get; set; }
     public bool PendingReboot { get; set; }
     public string ActiveWorkProfile { get; set; } = "";
+    public string Theme { get; set; } = "Dark";
+    public string Language { get; set; } = "tr";
 }
 
 public static class SettingsStore
@@ -91,13 +90,12 @@ public static class SettingsStore
         CustomPingHosts = new List<string>(src.CustomPingHosts),
         MyGameExes = new List<string>(src.MyGameExes),
         DefenderExclusionFolders = new List<string>(src.DefenderExclusionFolders),
-        AutoRamCleanEnabled = src.AutoRamCleanEnabled,
-        AutoGameBoostEnabled = src.AutoGameBoostEnabled,
-        MinimizeToTrayEnabled = src.MinimizeToTrayEnabled,
         LastRamCleanUtc = src.LastRamCleanUtc,
         LastRamFreedMb = src.LastRamFreedMb,
         BackgroundDownloadsPaused = src.BackgroundDownloadsPaused,
         PendingReboot = src.PendingReboot,
-        ActiveWorkProfile = src.ActiveWorkProfile
+        ActiveWorkProfile = src.ActiveWorkProfile,
+        Theme = string.IsNullOrWhiteSpace(src.Theme) ? "Dark" : src.Theme,
+        Language = string.IsNullOrWhiteSpace(src.Language) ? "tr" : src.Language
     };
 }

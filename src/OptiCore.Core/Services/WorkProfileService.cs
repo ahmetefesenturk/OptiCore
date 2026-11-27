@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using OptiCore.Core.Infrastructure;
 using OptiCore.Core.Models;
@@ -39,19 +38,22 @@ public static class WorkProfileService
             case WorkProfileMode.Gaming:
             {
                 EnsureApplied("pc-power-plan");
-                var boost = GameBoostService.StartSession(SettingsStore.Load().MyGameExes);
+                EnsureApplied("pc-gamemode");
+                EnsureApplied("pc-gamedvr");
+                EnsureApplied("pc-mmcss-games");
+                var prep = GameBoostService.PrepareForGaming();
                 SettingsStore.Update(s => s.ActiveWorkProfile = "Oyun");
                 AppLogger.Info("Çalışma profili değiştirildi: Oyun");
                 return new WorkProfileResult(
                     mode,
                     "Oyun",
-                    $"Maksimum güç planı, 0.5 ms zamanlayıcı, indirme duraklatma ve Standby RAM ({boost.Memory.FreedMb:F0} MB) etkinleştirildi.");
+                    $"Kalıcı oyun ayarları (Güç planı, Oyun Modu, MMCSS), arka plan indirme duraklatma, DNS temizliği ve Standby RAM ({prep.Memory.FreedMb:F0} MB) uygulandı.");
             }
 
             case WorkProfileMode.Developer:
             {
-                if (GameBoostService.IsSessionActive)
-                    GameBoostService.EndSession();
+                if (SettingsStore.Load().BackgroundDownloadsPaused)
+                    NetworkMonitor.ResumeBackgroundDownloads();
 
                 EnsureApplied("pc-power-plan");
                 EnsureApplied("dev-mode");
@@ -71,17 +73,14 @@ public static class WorkProfileService
 
             default:
             {
-                if (GameBoostService.IsSessionActive)
-                    GameBoostService.EndSession();
-
-                TimerResolutionService.DisableHighPrecision();
+                NetworkMonitor.ResumeBackgroundDownloads();
                 ProcessRunner.RunSync("powercfg", $"-setactive {BalancedPlanGuid}", 8000);
                 SettingsStore.Update(s => s.ActiveWorkProfile = "Dengeli");
                 AppLogger.Info("Çalışma profili değiştirildi: Dengeli");
                 return new WorkProfileResult(
                     WorkProfileMode.Balanced,
                     "Dengeli",
-                    "Dengeli güç planı, standart zamanlayıcı ve arka plan hizmetleri aktif edildi.");
+                    "Dengeli güç planı ve arka plan hizmetleri aktif edildi.");
             }
         }
     }

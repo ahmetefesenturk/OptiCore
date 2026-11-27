@@ -1,5 +1,4 @@
 ﻿using System;
-using System.ComponentModel;
 using System.Diagnostics;
 using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
@@ -10,7 +9,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Threading;
-using OptiCore.App.Infrastructure;
 using OptiCore.App.Views;
 using OptiCore.Core.Infrastructure;
 using OptiCore.Core.Models;
@@ -38,16 +36,13 @@ public partial class MainWindow : Window
     private bool _diskBuilt;
 
     private readonly DispatcherTimer _tickTimer;
-    private readonly TrayIconHelper _trayIcon;
     private PerformanceCounter? _cpuCounter;
     private int _tickCounter;
     private double? _lastGpuPct;
     private double? _lastPingMs;
     private ThermalSnapshot? _lastThermal;
-    private DateTime _lastAutoRamUtc = DateTime.MinValue;
     private bool _samplingSlowMetrics;
     private bool _tickRunning;
-    private bool _forceExit;
     private CancellationTokenSource? _ocCts;
 
     [DllImport("dwmapi.dll")]
@@ -72,26 +67,7 @@ public partial class MainWindow : Window
         _tickTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _tickTimer.Tick += TickTimer_Tick;
 
-        _trayIcon = new TrayIconHelper(
-            this,
-            onOpen: () => _trayIcon!.RestoreWindow(),
-            onCleanRam: () => _ = Task.Run(() => MemoryCleaner.Clean(standbyOnly: true)),
-            onToggleGameSession: async () =>
-            {
-                await ToggleGameSessionAsync();
-                _overviewView.UpdateGameSessionButton();
-            },
-            onExit: () =>
-            {
-                _forceExit = true;
-                Close();
-            });
-
-        SourceInitialized += (_, _) =>
-        {
-            ApplyDarkTitleBar();
-            _trayIcon.Initialize();
-        };
+        SourceInitialized += (_, _) => ApplyDarkTitleBar();
         Loaded += MainWindow_Loaded;
     }
 
@@ -191,39 +167,19 @@ public partial class MainWindow : Window
         _ocCts?.Cancel();
     }
 
-    public async Task ToggleGameSessionAsync()
+    public async Task PrepareForGamingAsync()
     {
-        if (GameBoostService.IsSessionActive)
+        await RunBusyAsync("Oyun öncesi sistem hazırlanıyor...", async _ =>
         {
-            await RunBusyAsync("Oyun oturumu sonlandırılıyor...", async _ =>
-            {
-                GameBoostService.EndSession();
-                await Dispatcher.InvokeAsync(() =>
-                    MessageBox.Show("Oyun oturumu bitirildi. Arka plan indirme ve zamanlayıcı ayarları normale döndürüldü.",
-                        "OptiCore Oyun Oturumu", MessageBoxButton.OK, MessageBoxImage.Information));
-            });
-        }
-        else
-        {
-            await RunBusyAsync("Oyun oturumu başlatılıyor...", async _ =>
-            {
-                App.SharedNetworkMonitor.Stop();
-                var games = SettingsStore.Load().MyGameExes;
-                var res = GameBoostService.StartSession(games);
-                await Dispatcher.InvokeAsync(() =>
-                    MessageBox.Show(
-                        $"Oyun Oturumu Aktif (Anti-Cheat Güvenli Mod)!\n• 0.5 ms yüksek hassasiyetli zamanlayıcı açıldı\n• Standby RAM temizlendi: {res.Memory.FreedMb:F0} MB açıldı\n• Arka plan Windows indirmeleri durduruldu\n• Çekirdek ağ izleyicisi (ETW) kapatıldı\n• Oyun işlemlerine müdahale edilmedi (Vanguard/EAC/BattlEye güvenli)\n• Algılanan kayıtlı oyun: {(res.DetectedGamesCount > 0 ? string.Join(", ", res.DetectedNames) : "Çalışan kayıtlı oyun yok")}",
-                        "OptiCore Oyun Oturumu",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Information));
-            });
-        }
-    }
-
-    private void MinimizeToTrayBtn_Click(object sender, RoutedEventArgs e)
-    {
-        _ = Task.Run(() => App.SharedNetworkMonitor.Stop());
-        Hide();
+            App.SharedNetworkMonitor.Stop();
+            var res = GameBoostService.PrepareForGaming();
+            await Dispatcher.InvokeAsync(() =>
+                MessageBox.Show(
+                    $"Oyun Öncesi Hazırlık Tamamlandı!\n• Standby RAM temizlendi: {res.Memory.FreedMb:F0} MB açıldı\n• Arka plan Windows indirmeleri: {(res.DownloadsPaused ? "Duraklatıldı" : "Atlandı")}\n• DNS önbelleği: {(res.DnsFlushed ? "Temizlendi" : "Atlandı")}\n• Oyun işlemlerine müdahale edilmedi (Anti-Cheat güvenli)\n\nArtık OptiCore'u kapatıp oyuna geçebilirsiniz.",
+                    "OptiCore - Oyun Öncesi Hazır",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information));
+        });
     }
 
     private void CheckAdminBanner()
@@ -259,7 +215,7 @@ public partial class MainWindow : Window
     {
         if (PageHost == null || sender is not RadioButton { Tag: string tag }) return;
 
-        if (tag == "Network" && !GameBoostService.IsSessionActive)
+        if (tag == "Network")
             _ = Task.Run(() => App.SharedNetworkMonitor.Start());
         else
             _ = Task.Run(() => App.SharedNetworkMonitor.Stop());
@@ -357,22 +313,6 @@ public partial class MainWindow : Window
             try { cpuPct = _cpuCounter?.NextValue() ?? 0; } catch { }
             var mem = MemoryCleaner.GetMemoryStatus();
 
-            var settings = SettingsStore.Load();
-
-            if (mem.AvailablePercent > 0 && mem.AvailablePercent < 20.0
-                && settings.AutoRamCleanEnabled
-                && (DateTime.UtcNow - _lastAutoRamUtc).TotalMinutes >= 3)
-            {
-                _lastAutoRamUtc = DateTime.UtcNow;
-                _ = Task.Run(() => MemoryCleaner.Clean(standbyOnly: true));
-            }
-
-            if (_tickCounter % 3 == 0 && settings.AutoGameBoostEnabled && settings.MyGameExes.Count > 0)
-            {
-                var gameExes = settings.MyGameExes;
-                _ = Task.Run(() => GameBoostService.AutoBoostCheck(gameExes));
-            }
-
             if (!IsVisible) return;
 
             if (ReferenceEquals(PageHost.Content, _networkView))
@@ -445,28 +385,12 @@ public partial class MainWindow : Window
         }
     }
 
-    protected override void OnClosing(CancelEventArgs e)
-    {
-        if (!_forceExit && SettingsStore.Load().MinimizeToTrayEnabled)
-        {
-            e.Cancel = true;
-            _ = Task.Run(() => App.SharedNetworkMonitor.Stop());
-            Hide();
-            return;
-        }
-        base.OnClosing(e);
-    }
-
     protected override void OnClosed(EventArgs e)
     {
         _tickTimer.Stop();
         _cpuCounter?.Dispose();
-        _trayIcon.Dispose();
-        if (GameBoostService.IsSessionActive)
-        {
-            try { GameBoostService.EndSession(); } catch { }
-        }
-        TimerResolutionService.DisableHighPrecision();
+        ThermalMonitorService.Shutdown();
+        _ = Task.Run(() => App.SharedNetworkMonitor.Stop());
         base.OnClosed(e);
     }
 }

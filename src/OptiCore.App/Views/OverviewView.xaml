@@ -27,19 +27,13 @@
                 <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                         <Button x:Name="GameSessionBtn" Style="{StaticResource SecondaryButton}" Padding="14,9" Click="GameSessionBtn_Click">
-                            <TextBlock x:Name="GameSessionBtnText" Text="Oyun Oturumu" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="GameSessionBtnText" Text="Oyun Öncesi Hazırla" FontWeight="SemiBold"/>
                         </Button>
-                        <controls:InfoBubble Tip="Standby RAM'i temizler ve arka plan Windows indirmelerini duraklatır. Oyun işlemine dokunmaz (anti-cheat uyumludur)." Margin="6,0,12,0"/>
+                        <controls:InfoBubble Tip="Standby RAM'i temizler, arka plan Windows indirmelerini duraklatır ve DNS önbelleğini temizler. İşlem sonrası uygulamayı kapatıp oyuna geçebilirsiniz." Margin="6,0,12,0"/>
                         <Button x:Name="OneClickBtn" Style="{StaticResource PrimaryButton}" Padding="18,9" Click="OneClickBtn_Click">
                             <TextBlock Text="Tek Tıkla Optimize Et" Foreground="#0B0E14" FontWeight="Bold"/>
                         </Button>
                         <controls:InfoBubble Tip="Geri yükleme noktası oluşturur, Güvenli/Orta sistem ayarlarını uygular, RAM ve geçici dosyaları (shader önbelleği hariç) temizler."/>
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
-                        <CheckBox x:Name="AutoGameBoostCheck" Style="{StaticResource ToggleSwitchStyle}"
-                                  Content="Otomatik oyun hızlandırma" FontSize="12"
-                                  Click="AutoGameBoostCheck_Click"/>
-                        <controls:InfoBubble Tip="Oyunlarım listesindeki bir oyun açıldığında Standby RAM'i otomatik temizler."/>
                     </StackPanel>
                 </StackPanel>
             </Grid>
@@ -88,7 +82,7 @@
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock Text="Çalışma Profili" FontWeight="SemiBold" FontSize="13.5" VerticalAlignment="Center"/>
-                        <controls:InfoBubble Tip="Tek tıkla Oyun (maksimum performans + 0.5 ms zamanlayıcı + indirme duraklatma), Geliştirici (Unity/Unreal/VS optimizasyonu) veya Dengeli (sessiz/pil dostu) moda geçer."/>
+                        <controls:InfoBubble Tip="Tek tıkla Oyun (kalıcı oyun ayarları + indirme duraklatma + Standby RAM), Geliştirici (Unity/Unreal/VS optimizasyonu) veya Dengeli (sessiz/pil dostu) moda geçer."/>
                         <TextBlock x:Name="ActiveProfileText" Text="" Margin="12,0,0,0" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center"/>
                     </StackPanel>
                 </DockPanel>

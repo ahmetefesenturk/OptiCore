@@ -38,7 +38,6 @@ public partial class CleanupView : UserControl
     public void InitializeView()
     {
         RefreshRamLabel();
-        AutoRamCheck.IsChecked = SettingsStore.Load().AutoRamCleanEnabled;
         LargeFileStatusText.Text = $"Hedef klasör: {_largeFileRoot}";
         _ = RefreshStartupListAsync();
         _ = RefreshOptionalServicesAsync();
@@ -95,12 +94,6 @@ public partial class CleanupView : UserControl
                     MessageBoxImage.Information);
             });
         });
-    }
-
-    private void AutoRamCheck_Click(object sender, RoutedEventArgs e)
-    {
-        var enabled = AutoRamCheck.IsChecked == true;
-        SettingsStore.Update(s => s.AutoRamCleanEnabled = enabled);
     }
 
     private async void ScanDiskBtn_Click(object sender, RoutedEventArgs e)

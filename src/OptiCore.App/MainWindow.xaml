@@ -23,7 +23,6 @@
                            Foreground="{StaticResource AccentBrush}" Margin="20,20,16,18"/>
 
                 <StackPanel DockPanel.Dock="Bottom" Margin="14,12">
-                    <Button Content="Tepsiye Küçült" Style="{StaticResource SecondaryButton}" Padding="10,6" Margin="0,0,0,10" Click="MinimizeToTrayBtn_Click"/>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Ellipse Width="7" Height="7" Fill="{StaticResource SuccessBrush}" Margin="0,0,7,0"/>
                         <TextBlock x:Name="AdminBadgeText" Text="Yönetici • v2.1" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>

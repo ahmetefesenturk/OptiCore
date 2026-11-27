@@ -24,7 +24,6 @@ public partial class SettingsView : UserControl
     public void RefreshBackups()
     {
         LogPathText.Text = $"Günlük: {AppPaths.LogFile}";
-        MinimizeToTrayCheck.IsChecked = SettingsStore.Load().MinimizeToTrayEnabled;
         _ = RefreshBackupsAsync();
         _ = RefreshRuntimesAsync();
     }
@@ -43,12 +42,6 @@ public partial class SettingsView : UserControl
         var dx = r.HasDirectX9 ? "Var" : "Eksik";
         var wg = r.WingetAvailable ? "Hazır" : "Yok";
         RuntimeSummaryText.Text = $"VC++ x64: {x64}  |  x86: {x86}  |  DirectX 9: {dx}  |  winget: {wg}";
-    }
-
-    private void MinimizeToTrayCheck_Click(object sender, RoutedEventArgs e)
-    {
-        var enabled = MinimizeToTrayCheck.IsChecked == true;
-        SettingsStore.Update(s => s.MinimizeToTrayEnabled = enabled);
     }
 
     private async void ExportProfileBtn_Click(object sender, RoutedEventArgs e)

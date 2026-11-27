@@ -8,7 +8,7 @@ OptiCore; Windows 11 sisteminizi oyun ve oyun geliştirme (Unity, Unreal Engine,
    - İşlemci, ekran kartı, RAM, disk, ağ bağdaştırıcısı, ekran çözünürlüğü/Hz ve güç planını otomatik algılar (Intel/AMD/NVIDIA ve Laptop/Masaüstü uyumlu).
    - Anlık CPU, RAM, GPU, ping göstergeleri ile **Optimizasyon Skoru (`0–100`)** sunar.
    - **Tek Tıkla Optimize Et** butonu ile tek seferde güvenli optimizasyonları uygular.
-   - **Oyun Oturumu / Oturumu Bitir** ve **Otomatik oyun hızlandırma** ile kayıtlı oyunlarınız açıldığında RAM temizler, arka plan Windows indirmelerini duraklatır ve oturum sırasında `0.5 ms` yüksek hassasiyetli zamanlayıcıyı etkinleştirir.
+   - **Oyun Öncesi Hazırla**: Tek tıkla Standby RAM'i temizler, arka plan Windows indirmelerini duraklatır ve DNS önbelleğini temizler (uygulamayı açık bırakmadan oyuna geçebilirsiniz).
    - **Sistem Durumu** kontrol listesinde ekranınızın desteklediği en yüksek Hz değerinde çalışıp çalışmadığını da denetler.
 
 2. **PC Hızlandır**
@@ -32,7 +32,7 @@ OptiCore; Windows 11 sisteminizi oyun ve oyun geliştirme (Unity, Unreal Engine,
    - GPU MSI Mode (Düşük Kesme Gecikmesi), GPU TDR zaman aşımı (`TdrDelay=10`), MPO düzeltmesi, Geliştirici Modu, Uzun Dosya Yolları ve proje klasörleri için Defender dışlama yönetimi sunar.
 
 5. **Temizlik**
-   - **RAM ve Standby Bellek Temizleyici**: Çalışma kümelerini kırpar ve Windows Standby bellek listelerini boşaltır; isteğe bağlı %20 altı otomatik temizleme desteği içerir.
+   - **RAM ve Standby Bellek Temizleyici**: Çalışma kümelerini kırpar ve Windows Standby bellek listelerini boşaltır (yalnızca kullanıcı istediğinde çalışır, arka planda beklemez).
    - **Disk Temizliği**: Kullanıcı/Windows temp, Windows Update indirme önbelleği, DirectX/NVIDIA/AMD shader önbellekleri, çökme dökümleri, WER hata raporları, Discord önbelleği, tarayıcı önbelleği (şifre/çereze dokunmaz), geliştirici önbellekleri (NuGet/npm/Unity/Unreal), küçük resim önbelleği, Teslim İyileştirme önbelleği ve Geri Dönüşüm Kutusunu tarar ve temizler (`Prefetch` klasörüne dokunulmaz).
    - **Başlangıç Programları Yöneticisi**: Görev Yöneticisi ile uyumlu şekilde başlangıç uygulamalarını açıp kapatır.
    - **SSD Sağlığı & TRIM**: Disk sağlık, aşınma ve sıcaklık bilgisini gösterir; tek tıkla `C:` sürücüsünde TRIM çalıştırır.
@@ -44,8 +44,8 @@ OptiCore; Windows 11 sisteminizi oyun ve oyun geliştirme (Unity, Unreal Engine,
    - Yapılan her kayıt defteri, hizmet ve sistem değişikliğinin **ilk orijinal değerini** `%ProgramData%\OptiCore\backup.json` dosyasında saklar.
    - **Profili Dışa/İçe Aktar (`.json`)**: Ayar profilinizi başka bir bilgisayara taşıyın veya yedekleyin.
    - **Oyun Runtime & Güncellik Kontrolü**: VC++ 2015–2022 (x64/x86) ve DirectX Runtime durumunu denetler; `winget` ile güncellenebilir paketleri tarayıp isteğe bağlı günceller.
-   - **Sistem Tepsisi**: Kapatınca tepsiye küçültme ve sağ tık menüsüyle arka planda sessiz çalışma.
    - **Tümünü Geri Al** ile her şeyi tek tıkla eski haline döndürebilir, yeni sistem geri yükleme noktası oluşturabilir, Windows Sistem Geri Yükleme'yi (`rstrui.exe`) ve işlem günlüğünü (`%ProgramData%\OptiCore\log.txt`) açabilirsiniz.
+   - **Sıfır Arka Plan Yükü**: Pencere kapatıldığında uygulama tamamen sonlanır; sistem tepsisinde bekleme veya arka plan taraması yapılmaz.
 
 ## Tek Tıkla Optimizasyon Ne Yapar?
 
@@ -62,7 +62,7 @@ OptiCore; Windows 11 sisteminizi oyun ve oyun geliştirme (Unity, Unreal Engine,
 
 ## Anti-Cheat, Antivirüs ve Shader Önbellek Güvenliği
 
-- **Anti-Cheat ve Oyun Koruması**: OptiCore oyun belleklerine, çekirdek sürücülerine veya Vanguard (`vgc`), EasyAntiCheat, BattlEye, FACEIT, EA Anti-Cheat gibi servislere **asla yazma/öncelik/kırpma tutamacı (handle) açmaz**. Oyun oturumu ve otomatik RAM temizleme yalnızca Windows Standby bellek listesini boşaltır (`NtSetSystemInformation`), çalışan oyunlara dokunmaz.
-- **ETW Ağ İzleyici**: Çekirdek ağ izleme oturumu (`OptiCoreNet`) yalnızca **İnternet & Ping** sekmesi açıkken çalışır; başka sekmeye geçtiğinizde, tepsiye küçülttüğünüzde veya Oyun Oturumu başlattığınızda otomatik durdurulur.
+- **Anti-Cheat ve Oyun Koruması**: OptiCore oyun belleklerine, çekirdek sürücülerine veya Vanguard (`vgc`), EasyAntiCheat, BattlEye, FACEIT, EA Anti-Cheat gibi servislere **asla yazma/öncelik/kırpma tutamacı (handle) açmaz**. Oyun öncesi hazırlık yalnızca Windows Standby bellek listesini boşaltır (`NtSetSystemInformation`), çalışan oyunlara dokunmaz.
+- **ETW Ağ İzleyici**: Çekirdek ağ izleme oturumu (`OptiCoreNet`) yalnızca **İnternet & Ping** sekmesi açıkken çalışır; başka sekmeye geçtiğinizde veya pencereyi kapattığınızda otomatik durdurulur.
 - **Shader & Geliştirici Önbellekleri**: DirectX (`D3DSCache`), NVIDIA (`DXCache`/`GLCache`), AMD (`DxCache`) ve Unity/Unreal geliştirici önbellekleri varsayılan olarak **işaretsizdir** ve Tek Tıkla Optimizasyon tarafından **asla silinmez**. Böylece oyunlarda ve Unreal/Unity projelerinde gereksiz yeniden shader derlemesi yaşanmaz.
 - **Akıllı Filtreleme**: Sürüm yayınlamada dijital imza bulunmadığı için başka bilgisayarda ilk açılışta SmartScreen uyarısı çıkarsa *Ek bilgi → Yine de çalıştır* seçilebilir.

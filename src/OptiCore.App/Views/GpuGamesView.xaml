@@ -50,7 +50,7 @@
                     <DockPanel Margin="0,0,0,10">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="Oyunlarım" FontSize="14.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                            <controls:InfoBubble Tip="Listeye eklenen oyunlar Windows DirectX ayarında Yüksek Performans GPU'ya atanır ve Oyun Oturumu / Otomatik Hızlandırma ile algılanır."/>
+                            <controls:InfoBubble Tip="Listeye eklenen oyunlar Windows DirectX ayarında Yüksek Performans GPU'ya ve QoS DSCP 46 paket önceliği listesine atanır."/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
                             <Button Content="Steam Oyunlarını Bul" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="ScanSteamBtn_Click"/>

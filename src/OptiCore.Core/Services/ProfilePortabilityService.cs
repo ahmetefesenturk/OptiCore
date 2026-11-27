@@ -11,12 +11,10 @@ namespace OptiCore.Core.Services;
 
 public sealed class OptiCoreExportProfile
 {
-    public string FormatVersion { get; set; } = "1.1";
+    public string FormatVersion { get; set; } = "1.2";
     public DateTime ExportedAtUtc { get; set; } = DateTime.UtcNow;
     public List<string> AppliedTweakIds { get; set; } = new();
     public List<string> CustomPingHosts { get; set; } = new();
-    public bool AutoRamCleanEnabled { get; set; }
-    public bool AutoGameBoostEnabled { get; set; }
 }
 
 public sealed record ProfileImportResult(int AppliedCount, int SkippedAdvancedCount, int SkippedInapplicableCount);
@@ -36,9 +34,7 @@ public static class ProfilePortabilityService
         var export = new OptiCoreExportProfile
         {
             AppliedTweakIds = appliedIds,
-            CustomPingHosts = s.CustomPingHosts.ToList(),
-            AutoRamCleanEnabled = s.AutoRamCleanEnabled,
-            AutoGameBoostEnabled = s.AutoGameBoostEnabled
+            CustomPingHosts = s.CustomPingHosts.ToList()
         };
 
         File.WriteAllText(filePath, JsonSerializer.Serialize(export, JsonOpts));
@@ -75,8 +71,6 @@ public static class ProfilePortabilityService
                 if (!string.IsNullOrWhiteSpace(h) && !s.CustomPingHosts.Contains(h, StringComparer.OrdinalIgnoreCase))
                     s.CustomPingHosts.Add(h.Trim());
             }
-            s.AutoRamCleanEnabled = data.AutoRamCleanEnabled;
-            s.AutoGameBoostEnabled = data.AutoGameBoostEnabled;
         });
 
         AppLogger.Info($"Profil içe aktarıldı: {applied} ayar uygulandı, {skippedAdv} gelişmiş atlandı.");
