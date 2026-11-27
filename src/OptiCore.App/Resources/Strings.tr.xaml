@@ -21,11 +21,12 @@
     <sys:String x:Key="Str_Ok">Tamam</sys:String>
     <sys:String x:Key="Str_Yes">Evet</sys:String>
     <sys:String x:Key="Str_No">Hayır</sys:String>
-    <sys:String x:Key="Str_AdminBadge">Yönetici • v2.4</sys:String>
-    <sys:String x:Key="Str_LimitedBadge">Sınırlı Yetki • v2.4</sys:String>
+    <sys:String x:Key="Str_AdminBadge">Yönetici • v2.5</sys:String>
+    <sys:String x:Key="Str_LimitedBadge">Sınırlı Yetki • v2.5</sys:String>
 
     <!-- Overview -->
     <sys:String x:Key="Str_OverviewTitle">Genel Bakış</sys:String>
+    <sys:String x:Key="Str_TroubleshootQuick">Sorun mu Var?</sys:String>
     <sys:String x:Key="Str_PreGamePrep">Oyun Öncesi Hazırla</sys:String>
     <sys:String x:Key="Str_OneClickOpt">Tek Tıkla Optimize Et</sys:String>
     <sys:String x:Key="Str_WorkProfile">Çalışma Profili</sys:String>
@@ -77,5 +78,12 @@
     <sys:String x:Key="Str_CreateGameShortcut">Masaüstü Oyun Kısayolu</sys:String>
     <sys:String x:Key="Str_RuntimeUpdates">Runtime &amp; Güncellemeler</sys:String>
     <sys:String x:Key="Str_BackupList">Değiştirilen Ayarlar (Yedek Listesi)</sys:String>
+    <sys:String x:Key="Str_TroubleshooterTitle">Sorun Dedektifi &amp; Akıllı Geri Alma</sys:String>
+    <sys:String x:Key="Str_ScanPcErrors">PC Hatalarını Tara (24s)</sys:String>
+    <sys:String x:Key="Str_UndoLastChange">Son Değişikliği Geri Al</sys:String>
+    <sys:String x:Key="Str_UndoLastHour">Son 1 Saati Geri Al</sys:String>
+    <sys:String x:Key="Str_RevertSelected">Seçili Yedeği Geri Al</sys:String>
+    <sys:String x:Key="Str_ExportBackups">Yedekleri Dışa Aktar</sys:String>
+    <sys:String x:Key="Str_LogsBundleTitle">Uygulama İçi Günlük &amp; Tanılama Paketi (.zip)</sys:String>
 
 </ResourceDictionary>

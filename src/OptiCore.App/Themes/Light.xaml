@@ -61,4 +61,15 @@
     <SolidColorBrush x:Key="ScoreBadgeBgBrush" Color="#ECFDF5"/>
     <SolidColorBrush x:Key="ScoreBadgeBorderBrush" Color="#A7F3D0"/>
 
+    <!-- Risk Badge & Live Metric Brushes -->
+    <SolidColorBrush x:Key="RiskSafeBgBrush" Color="#D1FAE5"/>
+    <SolidColorBrush x:Key="RiskSafeFgBrush" Color="#065F46"/>
+    <SolidColorBrush x:Key="RiskMediumBgBrush" Color="#FEF3C7"/>
+    <SolidColorBrush x:Key="RiskMediumFgBrush" Color="#92400E"/>
+    <SolidColorBrush x:Key="RiskAdvancedBgBrush" Color="#FEE2E2"/>
+    <SolidColorBrush x:Key="RiskAdvancedFgBrush" Color="#991B1B"/>
+    <SolidColorBrush x:Key="MetricRamBrush" Color="#059669"/>
+    <SolidColorBrush x:Key="MetricGpuBrush" Color="#7C3AED"/>
+    <SolidColorBrush x:Key="MetricPingBrush" Color="#D97706"/>
+
 </ResourceDictionary>

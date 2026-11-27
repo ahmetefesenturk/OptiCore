@@ -67,6 +67,9 @@ public static class DiskCleaner
             new() { Id = "do-cache", Title = "Teslim İyileştirme Önbelleği", Description = "Windows Delivery Optimization indirme önbelleği.", IsSelected = true },
             new() { Id = "wer-reports", Title = "Windows Hata Raporları (WER)", Description = "Eski Windows hata rapor kuyruğu ve çekirdek dökümleri.", IsSelected = true },
             new() { Id = "discord-cache", Title = "Discord Önbelleği", Description = "Discord Cache, Code Cache ve GPUCache dosyaları (oturumunuz silinmez).", IsSelected = true },
+            new() { Id = "steam-cache", Title = "Steam Web Önbelleği (htmlcache)", Description = "Steam mağaza/tarayıcı önbelleğini temizler; oyunlarınıza ve oturumunuza dokunmaz.", IsSelected = true },
+            new() { Id = "epic-cache", Title = "Epic Games Web Önbelleği", Description = "Epic Games Launcher webcache klasörünü temizler; kurulu oyunlar silinmez.", IsSelected = true },
+            new() { Id = "spotify-cache", Title = "Spotify Önbelleği", Description = "Spotify geçici medya/tarayıcı önbelleğini temizler.", IsSelected = false },
             new() { Id = "browser-cache", Title = "Tarayıcı Önbelleği (Chrome/Edge/Brave/Opera)", Description = "Yalnızca önbellek dosyalarını temizler; şifre, geçmiş ve çerezlere dokunmaz.", IsSelected = false },
             new() { Id = "dev-caches", Title = "Geliştirici Önbellekleri (NuGet/npm/Unity/Unreal)", Description = "DİKKAT: Unity/Unreal DDC silinirse projeler açılışta varlık ve shaderları yeniden derler.", IsSelected = false }
         };
@@ -246,6 +249,16 @@ public static class DiskCleaner
                 Path.Combine(roaming, @"discord\Code Cache"),
                 Path.Combine(roaming, @"discord\GPUCache")
             },
+            "steam-cache" => new[]
+            {
+                Path.Combine(local, @"Steam\htmlcache")
+            },
+            "epic-cache" => GetEpicWebCaches(local),
+            "spotify-cache" => new[]
+            {
+                Path.Combine(local, @"Spotify\Data"),
+                Path.Combine(local, @"Spotify\Browser\Cache")
+            },
             "browser-cache" => new[]
             {
                 Path.Combine(local, @"Google\Chrome\User Data\Default\Cache\Cache_Data"),
@@ -266,6 +279,28 @@ public static class DiskCleaner
             },
             _ => Array.Empty<string>()
         };
+    }
+
+    private static string[] GetEpicWebCaches(string localAppData)
+    {
+        try
+        {
+            var savedDir = Path.Combine(localAppData, @"EpicGamesLauncher\Saved");
+            if (!Directory.Exists(savedDir)) return Array.Empty<string>();
+            return Directory.GetDirectories(savedDir, "webcache*");
+        }
+        catch
+        {
+            return Array.Empty<string>();
+        }
+    }
+
+    public static async Task<ProcessResult> RunWinSxSCleanupAsync(IProgress<string>? progress = null, CancellationToken ct = default)
+    {
+        progress?.Report("Windows bileşen deposu (WinSxS) eski güncelleme artıkları temizleniyor...");
+        var res = await ProcessRunner.RunAsync("dism.exe", "/Online /Cleanup-Image /StartComponentCleanup", progress, ct, timeoutMs: 300000).ConfigureAwait(false);
+        progress?.Report(res.ExitCode == 0 ? "WinSxS temizliği tamamlandı." : $"DISM çıkış kodu: {res.ExitCode}");
+        return res;
     }
 
     private static (long Bytes, int Count) MeasureDirectory(string dir)

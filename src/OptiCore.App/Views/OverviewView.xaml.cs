@@ -101,8 +101,11 @@ public partial class OverviewView : UserControl
         var rebarPart = profile.ResizableBarEnabled.HasValue
             ? $" • ReBAR: {(profile.ResizableBarEnabled.Value ? "Açık" : "Kapalı")}"
             : "";
+        var drvDatePart = primaryGpu?.DriverDate is DateTime gd
+            ? $" • Sürücü: {gd:dd.MM.yyyy}"
+            : "";
         HwGpuMeta.Text = primaryGpu != null
-            ? $"VRAM: {primaryGpu.VramDisplay} • {(disp.Width > 0 ? $"{disp.Width}x{disp.Height} {disp.CurrentHz}Hz" : primaryGpu.DriverVersion)}{rebarPart}"
+            ? $"VRAM: {primaryGpu.VramDisplay} • {(disp.Width > 0 ? $"{disp.Width}x{disp.Height} {disp.CurrentHz}Hz" : primaryGpu.DriverVersion)}{rebarPart}{drvDatePart}"
             : "-";
 
         HwRamName.Text = profile.TotalRamDisplay;
@@ -125,7 +128,8 @@ public partial class OverviewView : UserControl
             ? $"{(profile.ActiveAdapter.IsWifi ? "Wi-Fi" : "Ethernet")} • {profile.ActiveAdapter.SpeedDisplay}"
             : "-";
 
-        HwOsName.Text = $"{profile.OsCaption} ({profile.OsBuild})";
+        var biosPart = profile.BiosReleaseDate is DateTime bd ? $" • BIOS: {bd:dd.MM.yyyy}" : "";
+        HwOsName.Text = $"{profile.OsCaption} ({profile.OsBuild}){biosPart}";
         HwPowerMeta.Text = profile.ActivePowerPlanName;
     }
 
@@ -432,7 +436,12 @@ public partial class OverviewView : UserControl
         }
     }
 
-    private static void RestartComputer()
+    private void TroubleshootBtn_Click(object sender, RoutedEventArgs e)
+    {
+        _host.NavigateToTroubleshooter();
+    }
+
+    private void RestartComputer()
     {
         try
         {

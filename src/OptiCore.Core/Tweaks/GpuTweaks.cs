@@ -51,8 +51,61 @@ internal static class GpuTweaks
                 defaultRevertStartMode: 2,
                 applicable: p => p.HasNvidiaGpu),
 
-            BuildGpuMsiModeTweak()
+            BuildGpuMsiModeTweak(),
+            BuildVrrOptTweak()
         };
+    }
+
+    private static CommandTweak BuildVrrOptTweak()
+    {
+        const string regPath = @"Software\Microsoft\DirectX\UserGpuPreferences";
+        const string valueName = "DirectXUserGlobalSettings";
+        const string flag = "VRROptimizeEnable=1;";
+
+        return new CommandTweak(
+            "gpu-vrr-opt",
+            "Windows 11 VRR (G-Sync / FreeSync) Pencereli Optimizasyonu",
+            "Pencereli ve kenarlıksız oyunlarda değişken yenileme hızı (VRR) akıcılığını artırır.",
+            TweakCategory.Gpu,
+            TweakRisk.Guvenli,
+            false,
+            getState: () =>
+            {
+                var val = RegistryHelper.ReadValue(RegistryHive.CurrentUser, regPath, valueName)?.ToString() ?? "";
+                return val.Contains("VRROptimizeEnable=1", StringComparison.OrdinalIgnoreCase)
+                    ? TweakState.Applied
+                    : TweakState.NotApplied;
+            },
+            apply: () =>
+            {
+                BackupStore.EnsureRegistryBackup(RegistryHive.CurrentUser, regPath, valueName, "gpu-vrr-opt", "VRR Pencereli Optimizasyonu");
+                var current = RegistryHelper.ReadValue(RegistryHive.CurrentUser, regPath, valueName)?.ToString() ?? "";
+                if (!current.Contains("VRROptimizeEnable=1", StringComparison.OrdinalIgnoreCase))
+                {
+                    var updated = current.Replace("VRROptimizeEnable=0;", "", StringComparison.OrdinalIgnoreCase);
+                    if (!string.IsNullOrEmpty(updated) && !updated.EndsWith(';')) updated += ";";
+                    updated += flag;
+                    RegistryHelper.WriteValue(RegistryHive.CurrentUser, regPath, valueName, RegistryValueKind.String, updated);
+                }
+            },
+            revert: () =>
+            {
+                var current = RegistryHelper.ReadValue(RegistryHive.CurrentUser, regPath, valueName)?.ToString() ?? "";
+                if (current.Contains("SwapEffectUpgradeEnable=1", StringComparison.OrdinalIgnoreCase))
+                {
+                    var cleaned = current.Replace("VRROptimizeEnable=1;", "", StringComparison.OrdinalIgnoreCase)
+                                         .Replace("VRROptimizeEnable=1", "", StringComparison.OrdinalIgnoreCase);
+                    RegistryHelper.WriteValue(RegistryHive.CurrentUser, regPath, valueName, RegistryValueKind.String, cleaned);
+                    // Only remove backup entry for gpu-vrr-opt without clobbering SwapEffectUpgradeEnable
+                    var rows = BackupStore.GetBackupsForTweak("gpu-vrr-opt");
+                    foreach (var row in rows)
+                        BackupStore.RemoveBackupRow(row);
+                }
+                else
+                {
+                    BackupStore.RestoreRegistryBackup(RegistryHive.CurrentUser, regPath, valueName);
+                }
+            });
     }
 
     private static CommandTweak BuildGpuMsiModeTweak()

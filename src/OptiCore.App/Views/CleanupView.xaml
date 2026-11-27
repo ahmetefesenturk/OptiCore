@@ -18,7 +18,7 @@
                             <TextBlock Text="RAM Temizleyici" FontSize="14.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             <controls:InfoBubble Tip="Standby önbelleğini ve arka plan işlemlerini güvenli şekilde temizler; çalışan oyun ve anti-cheat işlemlerine dokunmaz."/>
                         </StackPanel>
-                        <TextBlock x:Name="RamStatusText" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,4,0,0"/>
+                        <TextBlock x:Name="RamStatusText" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,4,0,0"/>
                     </StackPanel>
                     <Button Grid.Column="1" Content="RAM Temizle" Style="{StaticResource PrimaryButton}"
                             VerticalAlignment="Center" Padding="16,9" Click="CleanRamBtn_Click"/>
@@ -35,9 +35,11 @@
                                 <controls:InfoBubble Tip="Prefetch ve oyun shader önbellekleri varsayılan olarak korunur. Detay için satırlardaki ? simgesinin üzerine gelin."/>
                             </StackPanel>
                             <TextBlock x:Name="DiskTotalText" Text="Boyutları görmek için Tara butonuna basın"
-                                       Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" Margin="0,3,0,0"/>
+                                       Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="0,3,0,0"/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Button Content="WinSxS Temizle (DISM)" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="CleanWinSxSBtn_Click"
+                                    ToolTip="Eski Windows güncelleme kalıntılarını resmi DISM aracıyla temizleyerek 3–10 GB yer açar."/>
                             <Button Content="Tara" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="ScanDiskBtn_Click"/>
                             <Button x:Name="CleanDiskBtn" Content="Seçilenleri Temizle" Style="{StaticResource PrimaryButton}" IsEnabled="False" Click="CleanDiskBtn_Click"/>
                         </StackPanel>
@@ -71,7 +73,7 @@
                                 <controls:InfoBubble Tip="Windows ile zorunlu gelen gereksiz uygulamaları güvenli biçimde kaldırır. Microsoft Store, Xbox oyun servisleri, GPU kontrol panelleri, kodekler ve kendi uygulamalarınız korunur. Kaldırılanlar istenirse Microsoft Store'dan geri yüklenebilir."/>
                             </StackPanel>
                             <TextBlock x:Name="BloatStatusText" Text="Yüklü gereksiz uygulamaları görmek için Tara butonuna basın"
-                                       Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" Margin="0,3,0,0"/>
+                                       Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="0,3,0,0"/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center">
                             <Button Content="Tara" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="ScanBloatBtn_Click"/>
@@ -139,7 +141,7 @@
                                 <controls:InfoBubble Tip="Seçili klasördeki 200 MB üzeri unutulmuş büyük dosyaları bulur. Silinen dosyalar kalıcı olarak değil, Geri Dönüşüm Kutusuna gönderilir."/>
                             </StackPanel>
                             <TextBlock x:Name="LargeFileStatusText" Text="Tarama için bir klasör seçin veya varsayılan kullanıcı klasörünü tarayın"
-                                       Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" Margin="0,3,0,0"/>
+                                       Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="0,3,0,0"/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center">
                             <Button Content="Klasör Seç" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="PickLargeFolderBtn_Click"/>
@@ -216,7 +218,7 @@
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
                             <Button Content="Yenile" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="RefreshDiskHealthBtn_Click"/>
-                            <Button Content="TRIM Çalıştır (C:)" Style="{StaticResource PrimaryButton}" Click="RunTrimBtn_Click"/>
+                            <Button Content="Tüm SSD'lerde TRIM" Style="{StaticResource PrimaryButton}" Click="RunTrimBtn_Click"/>
                         </StackPanel>
                     </DockPanel>
                     <DataGrid x:Name="DiskHealthGrid" MaxHeight="145">

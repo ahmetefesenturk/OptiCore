@@ -175,6 +175,15 @@ internal static class PcTweaks
                 settingGuid: "ee12f906-d277-404b-b6da-e5fa1a576df5",
                 defaultRevertAcValue: 1),
 
+            BuildPowerSettingAcZeroTweak(
+                id: "pc-disk-idle-off",
+                title: "Sabit Disk / SSD Boşta Kapanmasını Kapat (Prizde)",
+                description: "Prizde çalışırken ikincil SSD/HDD'lerin uykuya geçip oyunlarda anlık donma yaratmasını önler.",
+                risk: TweakRisk.Guvenli,
+                subGroupGuid: "0012ee47-9041-4b5d-9b77-535fba8b1442",
+                settingGuid: "6738e2c4-e8a5-4a42-b16a-e040e769756e",
+                defaultRevertAcValue: 1200),
+
             BuildHibernationOffTweak(),
 
             new RegistryTweak(
@@ -278,6 +287,45 @@ internal static class PcTweaks
                 {
                     new RegistryEntrySpec(RegistryHive.CurrentUser, @"Control Panel\Keyboard", "KeyboardDelay", RegistryValueKind.String, "0"),
                     new RegistryEntrySpec(RegistryHive.CurrentUser, @"Control Panel\Keyboard", "KeyboardSpeed", RegistryValueKind.String, "31")
+                }),
+
+            new RegistryTweak(
+                "pc-browser-bg-off",
+                "Chrome & Brave Arka Plan Modunu Kapat",
+                "Tarayıcı kapalıyken arka planda RAM ve CPU kullanmasını resmi grup ilkesiyle durdurur.",
+                TweakCategory.Pc,
+                TweakRisk.Guvenli,
+                false,
+                new[]
+                {
+                    new RegistryEntrySpec(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Google\Chrome", "BackgroundModeEnabled", RegistryValueKind.DWord, 0),
+                    new RegistryEntrySpec(RegistryHive.LocalMachine, @"SOFTWARE\Policies\BraveSoftware\Brave", "BackgroundModeEnabled", RegistryValueKind.DWord, 0)
+                }),
+
+            new RegistryTweak(
+                "pc-gamebar-off",
+                "Xbox Game Bar Arka Plan Tetikleyicilerini Kapat",
+                "Oyun açılışlarında AppCapture ve Game Bar otomatik tetikleyicilerini kapatır.",
+                TweakCategory.Pc,
+                TweakRisk.Guvenli,
+                false,
+                new[]
+                {
+                    new RegistryEntrySpec(RegistryHive.CurrentUser, @"SOFTWARE\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled", RegistryValueKind.DWord, 0),
+                    new RegistryEntrySpec(RegistryHive.CurrentUser, @"SOFTWARE\Microsoft\GameBar", "UseNexusForGameBarEnabled", RegistryValueKind.DWord, 0),
+                    new RegistryEntrySpec(RegistryHive.CurrentUser, @"SOFTWARE\Microsoft\GameBar", "ShowStartupPanel", RegistryValueKind.DWord, 0)
+                }),
+
+            new RegistryTweak(
+                "pc-audio-ducking-off",
+                "Arama / Discord Ses Kısma Otomasyonunu Kapat",
+                "Sesli görüşme veya Discord açıkken Windows'un oyun sesini %80 kısmasını engeller.",
+                TweakCategory.Pc,
+                TweakRisk.Guvenli,
+                false,
+                new[]
+                {
+                    new RegistryEntrySpec(RegistryHive.CurrentUser, @"SOFTWARE\Microsoft\Multimedia\Audio", "UserDuckingPreference", RegistryValueKind.DWord, 3)
                 })
         };
 
@@ -479,7 +527,19 @@ internal static class PcTweaks
             },
             revert: () =>
             {
-                BackupStore.RestoreRegistryBackup(RegistryHive.CurrentUser, regPath, valueName);
+                var current = RegistryHelper.ReadValue(RegistryHive.CurrentUser, regPath, valueName)?.ToString() ?? "";
+                if (current.Contains("VRROptimizeEnable=1", StringComparison.OrdinalIgnoreCase))
+                {
+                    var cleaned = current.Replace("SwapEffectUpgradeEnable=1;", "", StringComparison.OrdinalIgnoreCase)
+                                         .Replace("SwapEffectUpgradeEnable=1", "", StringComparison.OrdinalIgnoreCase);
+                    RegistryHelper.WriteValue(RegistryHive.CurrentUser, regPath, valueName, RegistryValueKind.String, cleaned);
+                    foreach (var row in BackupStore.GetBackupsForTweak("pc-windowed-opt"))
+                        BackupStore.RemoveBackupRow(row);
+                }
+                else
+                {
+                    BackupStore.RestoreRegistryBackup(RegistryHive.CurrentUser, regPath, valueName);
+                }
             });
     }
 
@@ -513,7 +573,20 @@ internal static class PcTweaks
             },
             apply: () =>
             {
-                BackupStore.EnsureCustomBackup(id, defaultRevertAcValue.ToString(CultureInfo.InvariantCulture), id, title);
+                string orig = defaultRevertAcValue.ToString(CultureInfo.InvariantCulture);
+                try
+                {
+                    var q = ProcessRunner.RunSync("powercfg", $"/query scheme_current {subGroupGuid} {settingGuid}", 6000);
+                    if (q.ExitCode == 0)
+                    {
+                        var matches = Regex.Matches(q.StdOut, @"0x([0-9a-fA-F]{8})");
+                        if (matches.Count >= 2)
+                            orig = Convert.ToInt32(matches[^2].Groups[1].Value, 16).ToString(CultureInfo.InvariantCulture);
+                    }
+                }
+                catch { }
+
+                BackupStore.EnsureCustomBackup(id, orig, id, title);
                 ProcessRunner.RunSync("powercfg", $"-setacvalueindex scheme_current {subGroupGuid} {settingGuid} 0", 8000);
                 ProcessRunner.RunSync("powercfg", "-setactive scheme_current", 8000);
             },

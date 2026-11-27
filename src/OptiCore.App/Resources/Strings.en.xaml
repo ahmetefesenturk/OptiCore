@@ -21,11 +21,12 @@
     <sys:String x:Key="Str_Ok">OK</sys:String>
     <sys:String x:Key="Str_Yes">Yes</sys:String>
     <sys:String x:Key="Str_No">No</sys:String>
-    <sys:String x:Key="Str_AdminBadge">Administrator • v2.4</sys:String>
-    <sys:String x:Key="Str_LimitedBadge">Standard User • v2.4</sys:String>
+    <sys:String x:Key="Str_AdminBadge">Administrator • v2.5</sys:String>
+    <sys:String x:Key="Str_LimitedBadge">Standard User • v2.5</sys:String>
 
     <!-- Overview -->
     <sys:String x:Key="Str_OverviewTitle">Overview</sys:String>
+    <sys:String x:Key="Str_TroubleshootQuick">Having Issues?</sys:String>
     <sys:String x:Key="Str_PreGamePrep">Prepare for Gaming</sys:String>
     <sys:String x:Key="Str_OneClickOpt">One-Click Optimize</sys:String>
     <sys:String x:Key="Str_WorkProfile">Work Profile</sys:String>
@@ -77,5 +78,12 @@
     <sys:String x:Key="Str_CreateGameShortcut">Desktop Game Shortcut</sys:String>
     <sys:String x:Key="Str_RuntimeUpdates">Runtime &amp; Updates</sys:String>
     <sys:String x:Key="Str_BackupList">Modified Settings (Backup History)</sys:String>
+    <sys:String x:Key="Str_TroubleshooterTitle">Problem Detective &amp; Smart Rollback</sys:String>
+    <sys:String x:Key="Str_ScanPcErrors">Scan PC Errors (24h)</sys:String>
+    <sys:String x:Key="Str_UndoLastChange">Undo Last Change</sys:String>
+    <sys:String x:Key="Str_UndoLastHour">Undo Last 1 Hour</sys:String>
+    <sys:String x:Key="Str_RevertSelected">Revert Selected Backup</sys:String>
+    <sys:String x:Key="Str_ExportBackups">Export Backups</sys:String>
+    <sys:String x:Key="Str_LogsBundleTitle">In-App Logs &amp; Diagnostic Bundle (.zip)</sys:String>
 
 </ResourceDictionary>

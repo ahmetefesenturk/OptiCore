@@ -1,0 +1,136 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using OptiCore.Core.Infrastructure;
+using OptiCore.Core.Models;
+using OptiCore.Core.Services;
+using OptiCore.Core.Tweaks;
+using Xunit;
+
+namespace OptiCore.Tests;
+
+[Collection("AppPathsIsolation")]
+public sealed class TroubleshooterAndV25Tests
+{
+    [Fact]
+    public void Troubleshooter_CorrelatesEventsHappeningAfterBackupAsPreErrorSuspects()
+    {
+        var changeTimeLocal = DateTime.Now.AddMinutes(-20);
+        var backups = new List<BackupSummaryRow>
+        {
+            new("Sistem Ayarı", "MPO Test Mode", "None", "gpu-mpo-off", changeTimeLocal, "key-mpo"),
+            new("Sistem Ayarı", "DNS Server", "DHCP", "dns-custom", DateTime.Now.AddMinutes(-5), "key-dns")
+        };
+
+        var events = new List<RawSystemEvent>
+        {
+            new("System", "Display", 4101, 3, DateTime.UtcNow.AddMinutes(-2), "nvlddmkm stopped responding and has successfully recovered.")
+        };
+
+        var report = TroubleshooterService.AnalyzeEventEntries(events, backups);
+
+        var gpuIssue = Assert.Single(report.Issues);
+        Assert.Equal(TroubleshootSymptom.GpuGamesDisplay, gpuIssue.Symptom);
+        var suspect = Assert.Single(gpuIssue.MatchingSuspects);
+        Assert.Equal("gpu-mpo-off", suspect.TweakId);
+        Assert.True(suspect.HappenedBeforeError);
+        Assert.Contains("Yüksek", suspect.Likelihood, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Troubleshooter_GetSuspectsForSymptom_FiltersAndOrdersByRelevance()
+    {
+        using var scope = new TempDataDirScope();
+
+        BackupStore.EnsureCustomBackup("k-wifi", "1", "net-wifi-bgscan-off", "Wi-Fi Scan");
+        BackupStore.EnsureCustomBackup("k-power", "1", "net-wifi-power-max", "Wi-Fi Power");
+        BackupStore.EnsureCustomBackup("k-mpo", "1", "gpu-mpo-off", "MPO Off");
+
+        var netSuspects = TroubleshooterService.GetSuspectsForSymptom(TroubleshootSymptom.NetworkWifi);
+        Assert.Equal(2, netSuspects.Count);
+        Assert.Equal("net-wifi-bgscan-off", netSuspects[0].TweakId); // Higher base rank than net-wifi-power-max
+
+        var allRecent = TroubleshooterService.GetSuspectsForSymptom(TroubleshootSymptom.RecentChanges);
+        Assert.Equal(3, allRecent.Count);
+    }
+
+    [Fact]
+    public void BackupStore_GetMostRecentAndExportBackupJson_WorkCorrectly()
+    {
+        using var scope = new TempDataDirScope();
+
+        BackupStore.EnsureCustomBackup("first-k", "orig1", "pc-visual-fx", "First");
+        System.Threading.Thread.Sleep(20);
+        BackupStore.EnsureCustomBackup("second-k", "orig2", "pc-audio-ducking-off", "Second");
+
+        var latest = BackupStore.GetMostRecentBackupChange();
+        Assert.NotNull(latest);
+        Assert.Equal("pc-audio-ducking-off", latest.Value.TweakId);
+
+        var recent = BackupStore.GetRecentTweakIds(TimeSpan.FromMinutes(10));
+        Assert.Equal(2, recent.Count);
+        Assert.Equal("pc-audio-ducking-off", recent[0]);
+
+        var exportPath = Path.Combine(scope.DirectoryPath, "exported-backup.json");
+        BackupStore.ExportBackupJson(exportPath);
+        Assert.True(File.Exists(exportPath));
+        Assert.Contains("pc-audio-ducking-off", File.ReadAllText(exportPath));
+
+        var firstRow = Assert.Single(BackupStore.GetBackupsForTweak("pc-visual-fx"));
+        Assert.True(BackupStore.RestoreSingleBackupRow(firstRow));
+        Assert.Empty(BackupStore.GetBackupsForTweak("pc-visual-fx"));
+    }
+
+    [Fact]
+    public void StartupManager_IsProtectedScheduledTask_ProtectsWindowsAndAntiCheat()
+    {
+        Assert.True(StartupManager.IsProtectedScheduledTask(@"\Microsoft\Windows\Defrag\ScheduledDefrag", "defrag.exe"));
+        Assert.True(StartupManager.IsProtectedScheduledTask(@"\Riot\VanguardTray", @"C:\Program Files\Riot Vanguard\vgtray.exe"));
+        Assert.True(StartupManager.IsProtectedScheduledTask(@"\EasyAntiCheat\Helper", "eac.exe"));
+        Assert.False(StartupManager.IsProtectedScheduledTask(@"\AdobeAAMUpdater-1.0", @"C:\Program Files (x86)\Common Files\Adobe\Updater.exe"));
+    }
+
+    [Fact]
+    public void DiagnosticBundleService_ExportsZipWithExpectedEntries()
+    {
+        using var scope = new TempDataDirScope();
+        AppLogger.Info("Diagnostic zip test log line");
+        BackupStore.EnsureCustomBackup("test-diag", "orig", "pc-gamemode", "Game Mode");
+
+        var zipPath = Path.Combine(scope.DirectoryPath, "diag-test.zip");
+        var profile = new SystemProfile { CpuName = "Test CPU", OsCaption = "Windows 11" };
+
+        DiagnosticBundleService.ExportDiagnosticZip(zipPath, profile);
+
+        Assert.True(File.Exists(zipPath));
+        using var zip = ZipFile.OpenRead(zipPath);
+        var entryNames = zip.Entries.Select(e => e.FullName).ToList();
+        Assert.Contains("system-profile.json", entryNames);
+        Assert.Contains("system-health.json", entryNames);
+        Assert.Contains("backups-summary.json", entryNames);
+        Assert.Contains("log.txt", entryNames);
+    }
+
+    [Fact]
+    public void NewV25Tweaks_ExistInCatalogAsSafeTweaks()
+    {
+        string[] expectedIds =
+        {
+            "pc-disk-idle-off",
+            "pc-browser-bg-off",
+            "pc-gamebar-off",
+            "pc-audio-ducking-off",
+            "gpu-vrr-opt",
+            "net-dns-neg-cache"
+        };
+
+        foreach (var id in expectedIds)
+        {
+            var tweak = TweakCatalog.All.FirstOrDefault(t => t.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+            Assert.NotNull(tweak);
+            Assert.Equal(TweakRisk.Guvenli, tweak.Risk);
+        }
+    }
+}

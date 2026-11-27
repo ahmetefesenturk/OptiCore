@@ -128,6 +128,23 @@ public partial class CleanupView : UserControl
         });
     }
 
+    private async void CleanWinSxSBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (!DialogService.Confirm(
+            "WinSxS Bileşen Deposu Temizliği",
+            "Resmi DISM /StartComponentCleanup komutu çalıştırılacak ve eski Windows güncelleme artıkları temizlenecektir (3–10 GB yer açılabilir).\n\nNot: Temizlenen eski güncellemeler sonradan kaldırılamaz. Devam edilsin mi?"))
+            return;
+
+        await _host.RunBusyAsync("WinSxS bileşen deposu temizleniyor (birkaç dakika sürebilir)...", async progress =>
+        {
+            var res = await DiskCleaner.RunWinSxSCleanupAsync(progress);
+            await Dispatcher.InvokeAsync(() =>
+                DialogService.Toast(
+                    res.ExitCode == 0 ? "WinSxS temizliği başarıyla tamamlandı." : $"WinSxS temizliği tamamlandı (Çıkış kodu: {res.ExitCode}).",
+                    res.ExitCode == 0 ? ToastKind.Success : ToastKind.Warning));
+        });
+    }
+
     private async void ScanBloatBtn_Click(object sender, RoutedEventArgs e)
     {
         await _host.RunBusyAsync("Yüklü Windows uygulamaları taranıyor...", async _ =>

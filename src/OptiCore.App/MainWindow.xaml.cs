@@ -267,10 +267,13 @@ public partial class MainWindow : Window
         {
             App.SharedNetworkMonitor.Stop();
             var res = GameBoostService.PrepareForGaming();
+            var extraClose = res.ClosedCustomAppsCount > 0
+                ? $"\n• Kapatılan arka plan uygulaması: {res.ClosedCustomAppsCount}"
+                : "";
             await Dispatcher.InvokeAsync(() =>
                 DialogService.ShowSuccess(
                     "Oyun Öncesi Hazır",
-                    $"Oyun Öncesi Hazırlık Tamamlandı!\n• Standby RAM temizlendi: {res.Memory.FreedMb:F0} MB açıldı\n• Arka plan Windows indirmeleri: {(res.DownloadsPaused ? "Duraklatıldı" : "Atlandı")}\n• DNS önbelleği: {(res.DnsFlushed ? "Temizlendi" : "Atlandı")}\n• Oyun işlemlerine müdahale edilmedi (Anti-Cheat güvenli)\n\nArtık OptiCore'u kapatıp oyuna geçebilirsiniz."));
+                    $"Oyun Öncesi Hazırlık Tamamlandı!\n• Standby RAM temizlendi: {res.Memory.FreedMb:F0} MB açıldı\n• Arka plan Windows indirmeleri: {(res.DownloadsPaused ? "Duraklatıldı" : "Atlandı")}\n• DNS önbelleği: {(res.DnsFlushed ? "Temizlendi" : "Atlandı")}{extraClose}\n• Oyun işlemlerine müdahale edilmedi (Anti-Cheat güvenli)\n\nArtık OptiCore'u kapatıp oyuna geçebilirsiniz."));
         });
     }
 
@@ -285,13 +288,19 @@ public partial class MainWindow : Window
     private void UpdateAdminBadgeText()
     {
         var key = _isAdmin ? "Str_AdminBadge" : "Str_LimitedBadge";
-        AdminBadgeText.Text = LocalizationManager.Get(key, _isAdmin ? "Yönetici • v2.2" : "Sınırlı Yetki • v2.2");
+        AdminBadgeText.Text = LocalizationManager.Get(key, _isAdmin ? "Yönetici • v2.5" : "Sınırlı Yetki • v2.5");
     }
 
     public void ReloadProfile()
     {
         Profile = SystemProfiler.Collect();
         Dispatcher.Invoke(() => _overviewView.BindProfile(Profile));
+    }
+
+    public void NavigateToTroubleshooter()
+    {
+        NavigateTo("Settings");
+        _settingsView.FocusTroubleshooter();
     }
 
     public void NavigateTo(string key)

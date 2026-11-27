@@ -24,6 +24,7 @@ public static class TweakLocalizer
         ["pc-windowed-opt"] = ("Windows 11 Windowed Game Optimization", "Lowers latency and improves Auto HDR/VRR compatibility for windowed and borderless DX10/DX11 games."),
         ["pc-usb-suspend"] = ("Disable USB Selective Suspend (Plugged In)", "Prevents gaming mice, keyboards, and headsets from being suspended for power saving."),
         ["pc-pcie-aspm"] = ("Disable PCIe Power Saving (ASPM, Plugged In)", "Prevents GPU and NVMe SSD PCIe links from entering power-saving states."),
+        ["pc-disk-idle-off"] = ("Disable Disk / SSD Idle Timeout (Plugged In)", "Prevents secondary SSDs/HDDs from spinning down or sleeping during games."),
         ["pc-hibernation-off"] = ("Disable Hibernation", "Removes C:\\hiberfil.sys to free 8–16 GB on your SSD (also disables Fast Startup)."),
         ["pc-timer-global"] = ("Enable Global 0.5ms Timer Requests (Win 11)", "Allows high-resolution timer requests to apply system-wide on Windows 11."),
         ["pc-edge-bg-off"] = ("Disable Edge Startup Boost & Background Mode", "Stops Microsoft Edge from using RAM and VRAM while closed."),
@@ -35,6 +36,9 @@ public static class TweakLocalizer
         ["pc-fast-startup-off"] = ("Disable Fast Startup", "Ensures a clean kernel boot on shutdown/startup, preventing driver hiccups and memory bloat."),
         ["pc-mouse-raw"] = ("Disable Mouse Acceleration (1:1 Raw Feel)", "Disables Windows 'Enhance pointer precision' for consistent 1:1 mouse movement."),
         ["pc-keyboard-fast"] = ("Optimize Keyboard Repeat Delay & Speed", "Minimizes repeat delay (0) and maximizes repeat rate (31) for faster input response."),
+        ["pc-browser-bg-off"] = ("Disable Chrome & Brave Background Mode", "Stops Chrome and Brave from consuming RAM and CPU in the background after closing."),
+        ["pc-gamebar-off"] = ("Disable Xbox Game Bar Background Triggers", "Disables AppCapture and Xbox Game Bar auto-triggers when launching games."),
+        ["pc-audio-ducking-off"] = ("Disable Call / Discord Audio Ducking", "Prevents Windows from automatically lowering game volume by 80% during voice calls."),
 
         ["priv-diagtrack"] = ("Disable DiagTrack Telemetry Service", "Disables the Connected User Experiences and Telemetry service."),
         ["priv-dmwappush"] = ("Disable WAP Push Telemetry Routing Service", "Disables the dmwappushservice telemetry helper."),
@@ -56,11 +60,13 @@ public static class TweakLocalizer
         ["net-wifi-power-max"] = ("Set Wi-Fi Power Mode to Maximum Performance (Plugged In)", "Prevents Windows power saving on the wireless adapter under low traffic (no disconnect)."),
         ["net-wifi-roam-power"] = ("Optimize Wi-Fi Driver Roaming & Power Saving", "Minimizes roaming scans that spike ping and disables wireless driver power-saving sleep."),
         ["net-wifi-bgscan-off"] = ("Pause Wi-Fi Background Network Scan (Anti-Spike)", "Pauses periodic Windows Wi-Fi scans while keeping your current connection active (toggle off to scan new networks)."),
+        ["net-dns-neg-cache"] = ("Zero Negative DNS Cache TTL", "Prevents failed DNS lookups from staying cached after brief network drops."),
 
         ["gpu-tdr-delay"] = ("Increase GPU TDR Timeout (Developer)", "Prevents driver resets (TdrDelay=10s) during heavy shader compilation or Unreal/Unity workloads."),
         ["gpu-mpo-off"] = ("Disable MPO (Multi-Plane Overlay)", "Fixes flicker/stutter during game and browser switches on affected GPUs."),
         ["gpu-nv-telemetry"] = ("Disable NVIDIA Telemetry Service", "Disables NVIDIA's background NvTelemetryContainer service."),
         ["gpu-msi-mode"] = ("GPU MSI Mode (Low Interrupt Latency)", "Switches GPU driver interrupts to Message Signaled Interrupts to lower DPC latency."),
+        ["gpu-vrr-opt"] = ("Windows 11 Windowed VRR (G-Sync / FreeSync) Opt", "Improves Variable Refresh Rate frame pacing in windowed and borderless games."),
 
         ["dev-mode"] = ("Windows Developer Mode", "Enables Windows Developer Mode for symlinks and build tools."),
         ["dev-long-paths"] = ("Enable Long File Paths (260+ Chars)", "Prevents path length errors in Unreal Engine, Unity, and C++ builds."),

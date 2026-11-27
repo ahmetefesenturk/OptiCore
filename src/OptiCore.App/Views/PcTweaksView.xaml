@@ -25,7 +25,7 @@
                         <TextBlock Text="Güvenlik &amp; Bellek" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center"/>
                         <controls:InfoBubble Tip="VBS ve Bellek Bütünlüğü (HVCI) Windows güvenlik özellikleridir; yalnızca bilgi amaçlı gösterilir. İsterseniz Çekirdek Yalıtımı butonundan kontrol edebilirsiniz."/>
                         <TextBlock x:Name="HealthSummaryText" Text="Yükleniyor..." Margin="14,0,0,0"
-                                   Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center"/>
+                                   Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center"/>
                     </StackPanel>
                 </DockPanel>
             </Border>

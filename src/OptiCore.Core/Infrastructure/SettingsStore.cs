@@ -10,6 +10,7 @@ public sealed class AppSettings
     public List<string> CustomPingHosts { get; set; } = new();
     public List<string> MyGameExes { get; set; } = new();
     public List<string> DefenderExclusionFolders { get; set; } = new();
+    public List<string> PreGameCloseProcessNames { get; set; } = new();
     public DateTime? LastRamCleanUtc { get; set; }
     public double LastRamFreedMb { get; set; }
     public bool BackgroundDownloadsPaused { get; set; }
@@ -90,6 +91,7 @@ public static class SettingsStore
         CustomPingHosts = new List<string>(src.CustomPingHosts),
         MyGameExes = new List<string>(src.MyGameExes),
         DefenderExclusionFolders = new List<string>(src.DefenderExclusionFolders),
+        PreGameCloseProcessNames = new List<string>(src.PreGameCloseProcessNames),
         LastRamCleanUtc = src.LastRamCleanUtc,
         LastRamFreedMb = src.LastRamFreedMb,
         BackgroundDownloadsPaused = src.BackgroundDownloadsPaused,

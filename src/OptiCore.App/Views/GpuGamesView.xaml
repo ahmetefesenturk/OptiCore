@@ -60,8 +60,19 @@
 
                     <DataGrid x:Name="MyGamesGrid" MaxHeight="160" Margin="0,0,0,8">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Oyun" Binding="{Binding FileName}" Width="210"/>
+                            <DataGridTextColumn Header="Oyun" Binding="{Binding FileName}" Width="190"/>
                             <DataGridTextColumn Header="Dosya Yolu" Binding="{Binding FullPath}" Width="*"/>
+                            <DataGridTemplateColumn Header="FSO/DPI" Width="90">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <CheckBox Style="{StaticResource ToggleSwitchStyle}"
+                                                  IsChecked="{Binding CompatOverride, Mode=OneWay}"
+                                                  Tag="{Binding FullPath}"
+                                                  ToolTip="Tam Ekran İyileştirmelerini kapatır ve Yüksek DPI ölçeklemeyi uygulamaya bırakır."
+                                                  Click="ToggleGameCompat_Click"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                             <DataGridTemplateColumn Header="Kaldır" Width="85">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
@@ -74,7 +85,7 @@
 
                     <StackPanel x:Name="SteamSuggestionsPanel" Visibility="Collapsed" Margin="0,4,0,0">
                         <DockPanel Margin="0,0,0,6">
-                            <TextBlock Text="Bulunan Yüklü Oyunlar" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                            <TextBlock Text="Bulunan Yüklü Oyunlar" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                             <Button Content="Tümünü Ekle" Style="{StaticResource SecondaryButton}" Padding="10,3" FontSize="11.5" DockPanel.Dock="Right" HorizontalAlignment="Right" Click="AddAllSuggestionsBtn_Click"/>
                         </DockPanel>
                         <DataGrid x:Name="SteamSuggestionsGrid" MaxHeight="165">
@@ -99,10 +110,10 @@
             <Border Style="{StaticResource CardBorder}" Padding="14,10">
                 <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                        <TextBlock Text="Sürücü Önerileri" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center"/>
+                        <TextBlock Text="Sürücü Önerileri" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
                         <controls:InfoBubble Tip="Sürücü dosyalarına müdahale etmeden kontrol panelinizden manuel yapmanız önerilen temel ayarlar."/>
                     </StackPanel>
-                    <TextBlock x:Name="VendorAdviceText" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" LineHeight="18"/>
+                    <TextBlock x:Name="VendorAdviceText" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" LineHeight="18"/>
                 </StackPanel>
             </Border>
 
@@ -125,7 +136,7 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <DockPanel Margin="0,2">
-                                <TextBlock Text="{Binding}" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/>
+                                <TextBlock Text="{Binding}" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12"/>
                                 <Button Content="Sil" Style="{StaticResource DangerButton}" Padding="8,2" DockPanel.Dock="Right" HorizontalAlignment="Right"
                                         Tag="{Binding}" Click="RemoveDevFolderBtn_Click"/>
                             </DockPanel>

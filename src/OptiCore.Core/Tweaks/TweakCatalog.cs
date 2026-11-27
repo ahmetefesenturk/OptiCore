@@ -42,6 +42,21 @@ public static class TweakCatalog
         foreach (var gameExe in SettingsStore.Load().MyGameExes.ToList())
         {
             BackupStore.RestoreRegistryBackup(RegistryHive.CurrentUser, @"Software\Microsoft\DirectX\UserGpuPreferences", gameExe);
+            BackupStore.RestoreRegistryBackup(RegistryHive.CurrentUser, @"Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers", gameExe);
+        }
+        foreach (var taskRow in BackupStore.GetBackupsForTweak("startup-task"))
+        {
+            try
+            {
+                if (taskRow.BackupKey.StartsWith("startup-task::", StringComparison.OrdinalIgnoreCase))
+                {
+                    var taskPath = taskRow.BackupKey["startup-task::".Length..];
+                    var action = string.Equals(taskRow.OriginalState, "disabled", StringComparison.OrdinalIgnoreCase) ? "/DISABLE" : "/ENABLE";
+                    ProcessRunner.RunSync("schtasks", $"/Change /TN \"{taskPath}\" {action}", 8000);
+                    BackupStore.PopCustomBackup(taskRow.BackupKey);
+                }
+            }
+            catch { }
         }
         AppLogger.Info("Tüm optimizasyon ayarları geri alındı.");
     }

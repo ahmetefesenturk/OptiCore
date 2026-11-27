@@ -32,7 +32,8 @@ public sealed record GpuInfo(
     string Vendor,
     string DriverVersion,
     long VramBytes,
-    string PnpDeviceId)
+    string PnpDeviceId,
+    DateTime? DriverDate = null)
 {
     public string VramDisplay => VramBytes > 0
         ? $"{VramBytes / (1024.0 * 1024 * 1024):F1} GB"
@@ -87,6 +88,9 @@ public sealed class SystemProfile
     public bool IsLaptop { get; init; }
     public string ActivePowerPlanGuid { get; init; } = "";
     public string ActivePowerPlanName { get; init; } = "";
+    public DateTime? BiosReleaseDate { get; init; }
+    public string AmdChipsetStatus { get; init; } = "";
+    public bool? SsdTrimEnabled { get; init; }
 
     public bool HasNvidiaGpu => Gpus.Exists(g => g.Vendor.Equals("NVIDIA", StringComparison.OrdinalIgnoreCase));
     public bool HasAmdGpu => Gpus.Exists(g => g.Vendor.Equals("AMD", StringComparison.OrdinalIgnoreCase));

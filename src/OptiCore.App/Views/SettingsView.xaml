@@ -2,7 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:OptiCore.App.Controls">
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24">
+    <ScrollViewer x:Name="MainScroll" VerticalScrollBarVisibility="Auto" Padding="24">
         <StackPanel MaxWidth="1100">
             <TextBlock Text="{DynamicResource Str_SettingsTitle}" FontSize="20" FontWeight="Bold" Margin="0,0,0,14"/>
 
@@ -31,7 +31,65 @@
                         </StackPanel>
                     </DockPanel>
 
-                    <TextBlock x:Name="UpdateStatusText" Text="OptiCore v2.4.0 • İsteğe bağlı sürüm kontrolü (arka planda otomatik istek gönderilmez)" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12"/>
+                    <TextBlock x:Name="UpdateStatusText" Text="OptiCore v2.5.0 • İsteğe bağlı sürüm kontrolü" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12"/>
+                </StackPanel>
+            </Border>
+
+            <!-- PC Problem Detective & Smart Rollback -->
+            <Border x:Name="TroubleshooterCard" Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,10">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{DynamicResource Str_TroubleshooterTitle}" FontSize="14.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <controls:InfoBubble Tip="Bilgisayarınızda beklenmedik bir sorun oluşursa son 24 saatlik Windows olay günlüklerini tarar, belirtiye göre hangi OptiCore ayarının buna sebep olabileceğini önem sırasıyla gösterir ve tek tıkla geri almanızı sağlar."/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Button Content="{DynamicResource Str_UndoLastChange}" Style="{StaticResource SecondaryButton}" Padding="11,5" Margin="0,0,8,0" Click="UndoLastChangeBtn_Click"
+                                    ToolTip="OptiCore ile en son yaptığınız değişikliği anında geri alır."/>
+                            <Button Content="{DynamicResource Str_UndoLastHour}" Style="{StaticResource SecondaryButton}" Padding="11,5" Margin="0,0,8,0" Click="UndoLastHourBtn_Click"
+                                    ToolTip="Son 1 saat içinde yapılan tüm OptiCore değişikliklerini geri alır."/>
+                            <Button Content="{DynamicResource Str_ScanPcErrors}" Style="{StaticResource PrimaryButton}" Padding="12,5" Click="ScanPcErrorsBtn_Click"/>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <DockPanel Margin="0,0,0,8">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Yaşadığınız Belirti:" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <ComboBox x:Name="SymptomCombo" Width="320" SelectionChanged="SymptomCombo_SelectionChanged"/>
+                        </StackPanel>
+                        <Button x:Name="RevertAllSuspectsBtn" Content="Listelenen Şüphelileri Geri Al" Style="{StaticResource DangerButton}"
+                                Padding="11,5" DockPanel.Dock="Right" HorizontalAlignment="Right" IsEnabled="False" Click="RevertAllSuspectsBtn_Click"/>
+                    </DockPanel>
+
+                    <TextBlock x:Name="TroubleshootStatusText" Text="Belirti seçin veya 'PC Hatalarını Tara (24s)' butonuna basarak son sistem uyarılarıyla çapraz kontrol yapın."
+                               Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,0,0,8" TextWrapping="Wrap"/>
+
+                    <DataGrid x:Name="DetectedIssuesGrid" MaxHeight="145" Margin="0,0,0,8" Visibility="Collapsed">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Alt Sistem" Binding="{Binding Subsystem}" Width="140"/>
+                            <DataGridTextColumn Header="Kaynak / ID" Binding="{Binding Source}" Width="145"/>
+                            <DataGridTextColumn Header="Adet" Binding="{Binding OccurrenceCount}" Width="55"/>
+                            <DataGridTextColumn Header="Son Zaman" Binding="{Binding LastOccurredLocal, StringFormat=dd.MM HH:mm}" Width="95"/>
+                            <DataGridTextColumn Header="Detay" Binding="{Binding Description}" Width="*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <DataGrid x:Name="SuspectChangesGrid" MaxHeight="205">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Şüpheli Değişiklik" Binding="{Binding Title}" Width="220"/>
+                            <DataGridTextColumn Header="Olasılık" Binding="{Binding Likelihood}" Width="135"/>
+                            <DataGridTextColumn Header="Neden Etkileyebilir" Binding="{Binding Reason}" Width="*"/>
+                            <DataGridTextColumn Header="Tarih" Binding="{Binding CapturedAtLocal, StringFormat=dd.MM HH:mm}" Width="95"/>
+                            <DataGridTemplateColumn Header="Geri Al" Width="105">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Button Content="Bunu Geri Al" Style="{StaticResource DangerButton}" Padding="8,2" FontSize="11.5"
+                                                Tag="{Binding TweakId}" Click="RevertSingleSuspectBtn_Click"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
                 </StackPanel>
             </Border>
 
@@ -53,6 +111,40 @@
                                 ToolTip="Masaüstüne pencere açmadan tek tıkla Oyun Öncesi Hazırla (--prep-game) çalıştıran kısayol oluşturur."/>
                         <Button Content="{DynamicResource Str_Refresh}" Style="{StaticResource SecondaryButton}" Margin="0,0,0,6" Click="RefreshBackupsBtn_Click"/>
                     </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Pre-Game Custom Close Apps (Opt-in) -->
+            <Border Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,8">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Oyun Öncesi Kapatılacak Uygulamalar (İsteğe Bağlı)" FontSize="14.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <controls:InfoBubble Tip="Genel Bakış'taki 'Oyun Öncesi Hazırla' butonuna basıldığında RAM temizliğine ek olarak otomatik kapatılmasını istediğiniz program adlarını ekleyin (örn: chrome, Spotify). Sistem ve anti-cheat süreçleri her zaman korunur."/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
+                            <TextBox x:Name="PreGameProcInput" Width="180" Margin="0,0,8,0" ToolTip="İşlem adı (örn: chrome, Discord, Spotify)"/>
+                            <Button Content="Ekle" Style="{StaticResource SecondaryButton}" Click="AddPreGameProcBtn_Click"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <TextBlock x:Name="PreGameProcEmptyText" Text="Henüz özel uygulama eklenmedi (isteğe bağlı)." Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12"/>
+                    <ItemsControl x:Name="PreGameProcsList" Margin="0,4,0,0">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{DynamicResource BgElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="9,4" Margin="0,0,8,6">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding}" VerticalAlignment="Center" FontSize="12" Margin="0,0,8,0"/>
+                                        <Button Content="×" Style="{StaticResource DangerButton}" Padding="5,1" FontSize="11" Tag="{Binding}" Click="RemovePreGameProcBtn_Click"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </StackPanel>
             </Border>
 
@@ -88,17 +180,45 @@
             <!-- Backed Up Items -->
             <Border Style="{StaticResource CardBorder}">
                 <StackPanel>
-                    <TextBlock Text="{DynamicResource Str_BackupList}" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,8"/>
-                    <DataGrid x:Name="BackupsGrid" MaxHeight="320">
+                    <DockPanel Margin="0,0,0,8">
+                        <TextBlock Text="{DynamicResource Str_BackupList}" FontSize="14.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
+                            <Button Content="{DynamicResource Str_ExportBackups}" Style="{StaticResource SecondaryButton}" Padding="10,4" Margin="0,0,8,0" Click="ExportBackupsBtn_Click"/>
+                            <Button Content="{DynamicResource Str_RevertSelected}" Style="{StaticResource DangerButton}" Padding="10,4" Click="RevertSelectedBackupBtn_Click"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <DataGrid x:Name="BackupsGrid" MaxHeight="260">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Tür" Binding="{Binding Kind}" Width="110"/>
-                            <DataGridTextColumn Header="Hedef" Binding="{Binding Target}" Width="310"/>
+                            <DataGridTextColumn Header="Hedef" Binding="{Binding Target}" Width="300"/>
                             <DataGridTextColumn Header="Orijinal Değer" Binding="{Binding OriginalState}" Width="*"/>
                             <DataGridTextColumn Header="Kimlik" Binding="{Binding TweakId}" Width="130"/>
                             <DataGridTextColumn Header="Tarih" Binding="{Binding CapturedAtLocal, StringFormat=dd.MM.yyyy HH:mm}" Width="120"/>
                         </DataGrid.Columns>
                     </DataGrid>
                     <TextBlock x:Name="LogPathText" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="0,8,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <!-- In-App Log Viewer & Diagnostic Bundle -->
+            <Border Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,8">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{DynamicResource Str_LogsBundleTitle}" FontSize="14.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <controls:InfoBubble Tip="OptiCore'un son işlem günlüklerini uygulama içinden gösterir ve teknik inceleme için tüm profil/yedek/günlük dosyalarını .zip olarak paketler."/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <CheckBox x:Name="LogWarnOnlyCheck" Content="Sadece Uyarı/Hata" VerticalAlignment="Center" Margin="0,0,12,0"
+                                      Checked="LogFilterChanged" Unchecked="LogFilterChanged"/>
+                            <Button Content="{DynamicResource Str_Refresh}" Style="{StaticResource SecondaryButton}" Padding="10,4" Margin="0,0,8,0" Click="RefreshLogPreviewBtn_Click"/>
+                            <Button Content="Tanılama Paketi (.zip)" Style="{StaticResource PrimaryButton}" Padding="10,4" Click="ExportDiagnosticZipBtn_Click"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <TextBox x:Name="LogPreviewBox" IsReadOnly="True" Height="130" AcceptsReturn="True"
+                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                             FontFamily="Cascadia Mono, Consolas" FontSize="11.5"
+                             Background="{DynamicResource BgConsoleBrush}"/>
                 </StackPanel>
             </Border>
         </StackPanel>

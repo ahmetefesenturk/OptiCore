@@ -191,6 +191,40 @@ public static class GpuMonitor
         AppLogger.Info($"GPU tercihi ayarlandı: {exePath} -> {value}");
     }
 
+    public static bool GetGameCompatOverride(string exePath)
+    {
+        if (string.IsNullOrWhiteSpace(exePath)) return false;
+        var val = Tweaks.RegistryHelper.ReadValue(
+            RegistryHive.CurrentUser,
+            @"Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers",
+            exePath)?.ToString() ?? "";
+        return val.Contains("DISABLEDXMAXIMIZEDWINDOWEDMODE", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static void SetGameCompatOverride(string exePath, bool enabled)
+    {
+        if (string.IsNullOrWhiteSpace(exePath))
+            throw new InvalidOperationException("Oyun yolu geçersiz.");
+
+        const string regPath = @"Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers";
+        if (enabled)
+        {
+            BackupStore.EnsureRegistryBackup(RegistryHive.CurrentUser, regPath, exePath, "game-compat", $"FSO/DPI: {Path.GetFileName(exePath)}");
+            Tweaks.RegistryHelper.WriteValue(RegistryHive.CurrentUser, regPath, exePath, RegistryValueKind.String, "~ DISABLEDXMAXIMIZEDWINDOWEDMODE HIGHDPIAWARE");
+            AppLogger.Info($"Oyun bazlı FSO/DPI geçersiz kılma açıldı: {exePath}");
+        }
+        else
+        {
+            if (!BackupStore.RestoreRegistryBackup(RegistryHive.CurrentUser, regPath, exePath))
+            {
+                using var hkcu = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryView.Registry64);
+                using var key = hkcu.OpenSubKey(regPath, writable: true);
+                key?.DeleteValue(exePath, throwOnMissingValue: false);
+            }
+            AppLogger.Info($"Oyun bazlı FSO/DPI geçersiz kılma kapatıldı: {exePath}");
+        }
+    }
+
     public static void AddGameToMyGames(string exePath)
     {
         SetGpuPreference(exePath, highPerformance: true);
@@ -199,12 +233,45 @@ public static class GpuMonitor
             if (!s.MyGameExes.Contains(exePath, StringComparer.OrdinalIgnoreCase))
                 s.MyGameExes.Add(exePath);
         });
+        SyncSingleGameQosBestEffort(exePath, add: true);
     }
 
     public static void RemoveGameFromMyGames(string exePath)
     {
         BackupStore.RestoreRegistryBackup(RegistryHive.CurrentUser, @"Software\Microsoft\DirectX\UserGpuPreferences", exePath);
+        BackupStore.RestoreRegistryBackup(RegistryHive.CurrentUser, @"Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers", exePath);
         SettingsStore.Update(s => s.MyGameExes.RemoveAll(x => string.Equals(x, exePath, StringComparison.OrdinalIgnoreCase)));
+        SyncSingleGameQosBestEffort(exePath, add: false);
+    }
+
+    private static void SyncSingleGameQosBestEffort(string exePath, bool add)
+    {
+        try
+        {
+            var qosTweak = Tweaks.TweakCatalog.All.FirstOrDefault(t => t.Id.Equals("net-qos-gaming", StringComparison.OrdinalIgnoreCase));
+            if (qosTweak?.GetState() != Models.TweakState.Applied)
+                return;
+
+            var exeName = Path.GetFileName(exePath);
+            var policyName = $"OptiCore_QoS_{Path.GetFileNameWithoutExtension(exePath)}";
+            var escapedExe = exeName.Replace("'", "''");
+            var escapedPol = policyName.Replace("'", "''");
+
+            if (add)
+            {
+                ProcessRunner.RunPowerShellSync(
+                    $"Remove-NetQosPolicy -Name '{escapedPol}' -Confirm:$false -ErrorAction SilentlyContinue; " +
+                    $"New-NetQosPolicy -Name '{escapedPol}' -AppPathNameMatchCondition '{escapedExe}' -DSCPAction 46 -NetworkProfile All -ErrorAction SilentlyContinue | Out-Null",
+                    6000);
+            }
+            else
+            {
+                ProcessRunner.RunPowerShellSync(
+                    $"Remove-NetQosPolicy -Name '{escapedPol}' -Confirm:$false -ErrorAction SilentlyContinue",
+                    6000);
+            }
+        }
+        catch { }
     }
 
     public static List<GameSuggestion> DetectSteamGames()

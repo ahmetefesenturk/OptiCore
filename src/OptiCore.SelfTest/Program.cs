@@ -30,11 +30,13 @@ internal static class Program
                 Console.WriteLine($"    CPU Arch: {profile.CpuArchitectureNote}");
             Console.WriteLine($"    IsLaptop: {profile.IsLaptop}, RAM: {profile.TotalRamDisplay} ({profile.RamGeneration} {profile.RamSpeedMhz} MHz, XMP={profile.RamXmpLikelyEnabled})");
             Console.WriteLine($"    ReBAR: Enabled={profile.ResizableBarEnabled} ({profile.ResizableBarSizeMb} MB)");
-            Console.WriteLine($"    OS: {profile.OsCaption} (Build {profile.OsBuild})");
+            Console.WriteLine($"    OS: {profile.OsCaption} (Build {profile.OsBuild}), BIOS: {profile.BiosReleaseDate?.ToString("dd.MM.yyyy") ?? "-"}, SSD TRIM={profile.SsdTrimEnabled}");
+            if (!string.IsNullOrEmpty(profile.AmdChipsetStatus))
+                Console.WriteLine($"    AMD Chipset: {profile.AmdChipsetStatus}");
             Console.WriteLine($"    PowerPlan: {profile.ActivePowerPlanName} ({profile.ActivePowerPlanGuid})");
             Console.WriteLine($"    SystemDriveIsSsd: {profile.SystemDriveIsSsd}");
             foreach (var gpu in profile.Gpus)
-                Console.WriteLine($"    GPU: {gpu.Name} [{gpu.Vendor}] VRAM={gpu.VramDisplay} Driver={gpu.DriverVersion}");
+                Console.WriteLine($"    GPU: {gpu.Name} [{gpu.Vendor}] VRAM={gpu.VramDisplay} Driver={gpu.DriverVersion} ({gpu.DriverDate?.ToString("dd.MM.yyyy") ?? "-"})");
             foreach (var disk in profile.Disks)
                 Console.WriteLine($"    Disk: {disk.FriendlyName} [{disk.MediaType}] {disk.SizeDisplay}");
             if (profile.ActiveAdapter != null)
@@ -46,8 +48,8 @@ internal static class Program
             // 2. GetState() for every tweak
             total++;
             Console.WriteLine($"\n[2] --- Tweak Durumları ({TweakCatalog.All.Count} ayar) ---");
-            if (TweakCatalog.All.Count < 53)
-                throw new InvalidOperationException($"Beklenen en az 53 ayar yerine {TweakCatalog.All.Count} bulundu.");
+            if (TweakCatalog.All.Count < 59)
+                throw new InvalidOperationException($"Beklenen en az 59 ayar yerine {TweakCatalog.All.Count} bulundu.");
             foreach (var tweak in TweakCatalog.All)
             {
                 var applicable = tweak.Applicable(profile);
@@ -260,6 +262,15 @@ internal static class Program
             Console.WriteLine(wifiInfo.Connected
                 ? $"  Bağlı: {wifiInfo.Ssid} [{wifiInfo.WifiGeneration}, {wifiInfo.Band}, Kanal {wifiInfo.Channel}{(wifiInfo.IsDfsChannel ? " DFS" : "")}, %{wifiInfo.SignalPercent}, {wifiInfo.RssiDbm} dBm, AutoConfig={wifiInfo.AutoConfigEnabled}], Kayıtlı Profil: {wifiProfiles.Count}"
                 : $"  Wi-Fi bağlı değil (Kayıtlı Profil: {wifiProfiles.Count})");
+            passed++;
+
+            // 23. TroubleshooterService & DiagnosticBundleService (Salt okunur olay günlüğü & log okuma)
+            total++;
+            Console.WriteLine("\n[23] --- Sorun Dedektifi & Tanılama Günlüğü ---");
+            var report = await TroubleshooterService.ScanSystemErrorsAsync(hoursBack: 24);
+            var recentSuspects = TroubleshooterService.GetSuspectsForSymptom(TroubleshootSymptom.RecentChanges);
+            var logLines = DiagnosticBundleService.ReadRecentLogLines(20);
+            Console.WriteLine($"  {report.SummaryText} (Şüpheli listesi: {recentSuspects.Count}, Son log satırı: {logLines.Count})");
             passed++;
 
             Console.WriteLine($"\nSelfTest başarıyla tamamlandı: {passed}/{total} kontrol geçti.");

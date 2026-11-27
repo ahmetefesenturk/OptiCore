@@ -13,10 +13,32 @@ public sealed record StartupEntry(
     RegistryHive Hive,
     string ApprovedSubKey,
     bool IsEnabled,
-    bool IsFolderEntry);
+    bool IsFolderEntry,
+    bool IsScheduledTask = false,
+    string TaskPath = "");
 
 public static class StartupManager
 {
+    private static readonly string[] ProtectedTaskTokens =
+    {
+        "Windows Defender", "Vanguard", "vgk", "vgc", "EasyAntiCheat", "BattlEye",
+        "FACEIT", "OptiCore", @"System32\svchost", "OneDrive", "TextServicesFramework"
+    };
+
+    internal static bool IsProtectedScheduledTask(string taskPath, string command)
+    {
+        if (string.IsNullOrWhiteSpace(taskPath)) return true;
+        if (taskPath.StartsWith(@"\Microsoft\Windows", StringComparison.OrdinalIgnoreCase))
+            return true;
+        var combined = $"{taskPath} {command}";
+        foreach (var token in ProtectedTaskTokens)
+        {
+            if (combined.Contains(token, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
+    }
+
     public static List<StartupEntry> GetStartupEntries()
     {
         var list = new List<StartupEntry>();
@@ -47,6 +69,8 @@ public static class StartupManager
             RegistryHive.LocalMachine,
             @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder",
             "Başlangıç Klasörü (Ortak)");
+
+        ReadScheduledStartupTasks(list);
 
         return list;
     }
@@ -109,6 +133,26 @@ public static class StartupManager
 
     public static void SetEnabled(StartupEntry entry, bool enabled)
     {
+        if (entry.IsScheduledTask)
+        {
+            if (IsProtectedScheduledTask(entry.TaskPath, entry.Command))
+                throw new InvalidOperationException("Bu zamanlanmış görev sistem veya anti-cheat koruması altındadır.");
+
+            BackupStore.EnsureCustomBackup(
+                $"startup-task::{entry.TaskPath}",
+                entry.IsEnabled ? "enabled" : "disabled",
+                "startup-task",
+                $"Zamanlı Görev: {entry.Name}");
+
+            var action = enabled ? "/ENABLE" : "/DISABLE";
+            var res = ProcessRunner.RunSync("schtasks", $"/Change /TN \"{entry.TaskPath}\" {action}", 8000);
+            if (res.ExitCode != 0)
+                throw new InvalidOperationException($"Görev durumu değiştirilemedi: {res.StdOut.Trim()} {res.StdErr.Trim()}");
+
+            AppLogger.Info($"Zamanlı başlangıç görevi {(enabled ? "etkinleştirildi" : "devre dışı bırakıldı")}: {entry.TaskPath}");
+            return;
+        }
+
         using var baseKey = RegistryKey.OpenBaseKey(entry.Hive, RegistryView.Registry64);
         using var key = baseKey.CreateSubKey(entry.ApprovedSubKey, writable: true)
             ?? throw new InvalidOperationException("StartupApproved anahtarı açılamadı.");
@@ -123,5 +167,92 @@ public static class StartupManager
 
         key.SetValue(entry.Name, bytes, RegistryValueKind.Binary);
         AppLogger.Info($"Başlangıç öğesi {(enabled ? "etkinleştirildi" : "devre dışı bırakıldı")}: {entry.Name}");
+    }
+
+    private static void ReadScheduledStartupTasks(List<StartupEntry> list)
+    {
+        try
+        {
+            var schedType = Type.GetTypeFromProgID("Schedule.Service");
+            if (schedType == null) return;
+
+            dynamic svc = Activator.CreateInstance(schedType)!;
+            svc.Connect();
+            var root = svc.GetFolder(@"\");
+            TraverseTaskFolder(root, list);
+        }
+        catch { }
+    }
+
+    private static void TraverseTaskFolder(dynamic folder, List<StartupEntry> list)
+    {
+        try
+        {
+            string folderPath = folder.Path ?? @"\";
+            if (folderPath.StartsWith(@"\Microsoft\Windows", StringComparison.OrdinalIgnoreCase))
+                return;
+
+            var tasks = folder.GetTasks(0);
+            foreach (dynamic task in tasks)
+            {
+                try
+                {
+                    string taskPath = task.Path ?? "";
+                    string taskName = task.Name ?? "";
+                    var def = task.Definition;
+
+                    bool hasStartupTrigger = false;
+                    foreach (dynamic trigger in def.Triggers)
+                    {
+                        int tType = Convert.ToInt32(trigger.Type);
+                        // 8 = Boot, 9 = Logon
+                        if (tType == 8 || tType == 9)
+                        {
+                            hasStartupTrigger = true;
+                            break;
+                        }
+                    }
+                    if (!hasStartupTrigger) continue;
+
+                    string cmd = "";
+                    foreach (dynamic act in def.Actions)
+                    {
+                        try
+                        {
+                            int aType = Convert.ToInt32(act.Type);
+                            if (aType == 0) // Execute action
+                            {
+                                string p = act.Path?.ToString() ?? "";
+                                string a = act.Arguments?.ToString() ?? "";
+                                cmd = string.IsNullOrWhiteSpace(a) ? p : $"{p} {a}";
+                                break;
+                            }
+                        }
+                        catch { }
+                    }
+
+                    if (IsProtectedScheduledTask(taskPath, cmd))
+                        continue;
+
+                    bool isEnabled = Convert.ToBoolean(task.Enabled);
+                    list.Add(new StartupEntry(
+                        taskName,
+                        string.IsNullOrWhiteSpace(cmd) ? taskPath : cmd,
+                        CoreLocalization.Pick("Görev Zamanlayıcı", "Task Scheduler"),
+                        RegistryHive.LocalMachine,
+                        "",
+                        isEnabled,
+                        IsFolderEntry: false,
+                        IsScheduledTask: true,
+                        TaskPath: taskPath));
+                }
+                catch { }
+            }
+
+            var subFolders = folder.GetFolders(0);
+            foreach (dynamic sub in subFolders)
+                TraverseTaskFolder(sub, list);
+        }
+        catch { }
     }
 }

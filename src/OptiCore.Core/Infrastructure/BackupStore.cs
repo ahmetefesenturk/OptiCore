@@ -47,7 +47,13 @@ public sealed class BackupDatabase
     public Dictionary<string, CustomBackupItem> CustomItems { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }
 
-public sealed record BackupSummaryRow(string Kind, string Target, string OriginalState, string TweakId, DateTime CapturedAtLocal);
+public sealed record BackupSummaryRow(
+    string Kind,
+    string Target,
+    string OriginalState,
+    string TweakId,
+    DateTime CapturedAtLocal,
+    string BackupKey = "");
 
 public static class BackupStore
 {
@@ -239,17 +245,121 @@ public static class BackupStore
             foreach (var r in db.RegistryItems.Values)
             {
                 var orig = r.Existed ? $"{r.ValueKind}: {r.SerializedValue}" : "(Önceden yoktu - silinecek)";
-                list.Add(new BackupSummaryRow("Kayıt Defteri", $"{r.Hive}\\{r.SubKey}\\{r.ValueName}", orig, r.TweakId, r.CapturedAtUtc.ToLocalTime()));
+                list.Add(new BackupSummaryRow("Kayıt Defteri", $"{r.Hive}\\{r.SubKey}\\{r.ValueName}", orig, r.TweakId, r.CapturedAtUtc.ToLocalTime(), r.KeyId));
             }
             foreach (var s in db.ServiceItems.Values)
             {
-                list.Add(new BackupSummaryRow("Hizmet", s.ServiceName, $"Start={s.OriginalStartMode}, Çalışıyor={s.WasRunning}", s.TweakId, s.CapturedAtUtc.ToLocalTime()));
+                list.Add(new BackupSummaryRow("Hizmet", s.ServiceName, $"Start={s.OriginalStartMode}, Çalışıyor={s.WasRunning}", s.TweakId, s.CapturedAtUtc.ToLocalTime(), s.ServiceName));
             }
             foreach (var c in db.CustomItems.Values)
             {
-                list.Add(new BackupSummaryRow("Sistem Ayarı", c.Description, c.Value, c.TweakId, c.CapturedAtUtc.ToLocalTime()));
+                list.Add(new BackupSummaryRow("Sistem Ayarı", c.Description, c.Value, c.TweakId, c.CapturedAtUtc.ToLocalTime(), c.Key));
             }
-            return list;
+            return list.OrderByDescending(b => b.CapturedAtLocal).ToList();
+        }
+    }
+
+    public static List<BackupSummaryRow> GetBackupsForTweak(string tweakId)
+    {
+        if (string.IsNullOrWhiteSpace(tweakId)) return new List<BackupSummaryRow>();
+        return GetAllBackups()
+            .Where(b => string.Equals(b.TweakId, tweakId, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+    }
+
+    public static void RemoveBackupRow(BackupSummaryRow row)
+    {
+        lock (SyncLock)
+        {
+            var db = LoadUnsafe();
+            bool removed = row.Kind switch
+            {
+                "Kayıt Defteri" => db.RegistryItems.Remove(row.BackupKey),
+                "Hizmet" => db.ServiceItems.Remove(row.BackupKey),
+                _ => db.CustomItems.Remove(row.BackupKey)
+            };
+            if (removed)
+                SaveUnsafe(db);
+        }
+    }
+
+    public static bool RestoreSingleBackupRow(BackupSummaryRow row)
+    {
+        lock (SyncLock)
+        {
+            var db = LoadUnsafe();
+            if (row.Kind == "Kayıt Defteri" && db.RegistryItems.TryGetValue(row.BackupKey, out var regItem))
+            {
+                ApplyBackupItem(regItem);
+                db.RegistryItems.Remove(row.BackupKey);
+                SaveUnsafe(db);
+                return true;
+            }
+            if (row.Kind == "Hizmet" && db.ServiceItems.TryGetValue(row.BackupKey, out var svcItem))
+            {
+                Tweaks.ServiceHelper.SetStartMode(svcItem.ServiceName, svcItem.OriginalStartMode, stopIfDisabled: false);
+                if (svcItem.WasRunning)
+                    Tweaks.ServiceHelper.StartService(svcItem.ServiceName);
+                db.ServiceItems.Remove(row.BackupKey);
+                SaveUnsafe(db);
+                return true;
+            }
+            if (db.CustomItems.Remove(row.BackupKey))
+            {
+                SaveUnsafe(db);
+                return true;
+            }
+            return false;
+        }
+    }
+
+    public static (string TweakId, DateTime CapturedAtUtc)? GetMostRecentBackupChange()
+    {
+        lock (SyncLock)
+        {
+            var db = LoadUnsafe();
+            var candidates = db.RegistryItems.Values.Select(r => (r.TweakId, r.CapturedAtUtc))
+                .Concat(db.ServiceItems.Values.Select(s => (s.TweakId, s.CapturedAtUtc)))
+                .Concat(db.CustomItems.Values.Select(c => (c.TweakId, c.CapturedAtUtc)))
+                .Where(x => !string.IsNullOrWhiteSpace(x.TweakId))
+                .OrderByDescending(x => x.CapturedAtUtc)
+                .ToList();
+            return candidates.Count > 0 ? candidates[0] : null;
+        }
+    }
+
+    public static List<string> GetRecentTweakIds(TimeSpan withinWindow)
+    {
+        var cutoff = DateTime.UtcNow - withinWindow;
+        lock (SyncLock)
+        {
+            var db = LoadUnsafe();
+            return db.RegistryItems.Values.Select(r => (r.TweakId, r.CapturedAtUtc))
+                .Concat(db.ServiceItems.Values.Select(s => (s.TweakId, s.CapturedAtUtc)))
+                .Concat(db.CustomItems.Values.Select(c => (c.TweakId, c.CapturedAtUtc)))
+                .Where(x => !string.IsNullOrWhiteSpace(x.TweakId) && x.CapturedAtUtc >= cutoff)
+                .OrderByDescending(x => x.CapturedAtUtc)
+                .Select(x => x.TweakId)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+    }
+
+    public static void ExportBackupJson(string destPath)
+    {
+        lock (SyncLock)
+        {
+            var dir = Path.GetDirectoryName(destPath);
+            if (!string.IsNullOrEmpty(dir))
+                Directory.CreateDirectory(dir);
+            if (File.Exists(AppPaths.BackupFile))
+            {
+                File.Copy(AppPaths.BackupFile, destPath, overwrite: true);
+            }
+            else
+            {
+                File.WriteAllText(destPath, JsonSerializer.Serialize(new BackupDatabase(), JsonOpts));
+            }
         }
     }
 

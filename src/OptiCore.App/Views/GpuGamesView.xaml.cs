@@ -35,7 +35,7 @@ public partial class GpuGamesView : UserControl
         public bool HasPath => !string.IsNullOrWhiteSpace(ExePath);
     }
 
-    public sealed record MyGameRow(string FileName, string FullPath);
+    public sealed record MyGameRow(string FileName, string FullPath, bool CompatOverride = false);
 
     public GpuGamesView(MainWindow host)
     {
@@ -115,9 +115,30 @@ public partial class GpuGamesView : UserControl
     private void RefreshMyGamesAndFolders()
     {
         var s = SettingsStore.Load();
-        MyGamesGrid.ItemsSource = s.MyGameExes.Select(p => new MyGameRow(Path.GetFileName(p), p)).ToList();
+        MyGamesGrid.ItemsSource = s.MyGameExes
+            .Select(p => new MyGameRow(Path.GetFileName(p), p, GpuMonitor.GetGameCompatOverride(p)))
+            .ToList();
         DevFoldersList.ItemsSource = s.DefenderExclusionFolders.ToList();
         DevFoldersBorder.Visibility = s.DefenderExclusionFolders.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ToggleGameCompat_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not CheckBox { Tag: string path } cb) return;
+        try
+        {
+            bool enable = cb.IsChecked == true;
+            GpuMonitor.SetGameCompatOverride(path, enable);
+            DialogService.Toast(
+                enable ? $"FSO/DPI optimizasyonu açıldı: {Path.GetFileName(path)}" : $"FSO/DPI optimizasyonu geri alındı: {Path.GetFileName(path)}",
+                ToastKind.Success,
+                2500);
+        }
+        catch (Exception ex)
+        {
+            DialogService.ShowError("Hata", ex.Message);
+            RefreshMyGamesAndFolders();
+        }
     }
 
     private async void RefreshGpuBtn_Click(object sender, RoutedEventArgs e)

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Management;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using System.ServiceProcess;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
 using OptiCore.Core.Infrastructure;
@@ -26,6 +27,9 @@ public static class SystemProfiler
         var adapter = ReadActiveAdapter();
         var isLaptop = DetectLaptop();
         var (powerGuid, powerName) = ReadActivePowerPlan();
+        var biosDate = ReadBiosReleaseDate();
+        var amdChipset = CheckAmdChipsetStatus(cpu.Vendor);
+        var ssdTrim = ReadSsdTrimEnabled();
 
         return new SystemProfile
         {
@@ -49,7 +53,10 @@ public static class SystemProfiler
             ActiveAdapter = adapter,
             IsLaptop = isLaptop,
             ActivePowerPlanGuid = powerGuid,
-            ActivePowerPlanName = powerName
+            ActivePowerPlanName = powerName,
+            BiosReleaseDate = biosDate,
+            AmdChipsetStatus = amdChipset,
+            SsdTrimEnabled = ssdTrim
         };
     }
 
@@ -86,13 +93,21 @@ public static class SystemProfiler
         try
         {
             var regVramMap = ReadRegistryVramMap();
-            using var searcher = new ManagementObjectSearcher("SELECT Name, AdapterCompatibility, DriverVersion, AdapterRAM, PNPDeviceID FROM Win32_VideoController");
+            using var searcher = new ManagementObjectSearcher("SELECT Name, AdapterCompatibility, DriverVersion, DriverDate, AdapterRAM, PNPDeviceID FROM Win32_VideoController");
             foreach (ManagementObject obj in searcher.Get())
             {
                 var name = (obj["Name"]?.ToString() ?? "Bilinmiyor").Trim();
                 var compat = obj["AdapterCompatibility"]?.ToString() ?? "";
                 var driver = obj["DriverVersion"]?.ToString() ?? "";
                 var pnp = obj["PNPDeviceID"]?.ToString() ?? "";
+                DateTime? driverDate = null;
+                try
+                {
+                    var rawDate = obj["DriverDate"]?.ToString();
+                    if (!string.IsNullOrWhiteSpace(rawDate))
+                        driverDate = ManagementDateTimeConverter.ToDateTime(rawDate).Date;
+                }
+                catch { }
 
                 var vendor = DetectGpuVendor(name, compat);
                 long vram = 0;
@@ -106,7 +121,7 @@ public static class SystemProfiler
                     vram = Convert.ToInt64(obj["AdapterRAM"]);
                 }
 
-                list.Add(new GpuInfo(name, vendor, driver, vram, pnp));
+                list.Add(new GpuInfo(name, vendor, driver, vram, pnp, driverDate));
             }
         }
         catch (Exception ex)
@@ -413,5 +428,70 @@ public static class SystemProfiler
         }
         catch { }
         return ("", "Bilinmiyor");
+    }
+
+    private static DateTime? ReadBiosReleaseDate()
+    {
+        try
+        {
+            using var bios = new ManagementObjectSearcher("SELECT ReleaseDate FROM Win32_BIOS");
+            foreach (ManagementObject obj in bios.Get())
+            {
+                var raw = obj["ReleaseDate"]?.ToString();
+                if (!string.IsNullOrWhiteSpace(raw))
+                    return ManagementDateTimeConverter.ToDateTime(raw).Date;
+            }
+        }
+        catch { }
+        return null;
+    }
+
+    private static string CheckAmdChipsetStatus(string cpuVendor)
+    {
+        if (!string.Equals(cpuVendor, "AMD", StringComparison.OrdinalIgnoreCase))
+            return "";
+        try
+        {
+            string[] candidates = { "amd3dvcacheSvc", "AmdPPMSvc", "AMD Crash Defender Service" };
+            bool foundAny = false;
+            bool anyRunning = false;
+            foreach (var name in candidates)
+            {
+                try
+                {
+                    using var sc = new ServiceController(name);
+                    var st = sc.Status;
+                    foundAny = true;
+                    if (st == ServiceControllerStatus.Running)
+                        anyRunning = true;
+                }
+                catch { }
+            }
+            if (anyRunning) return "3D V-Cache / AMD Chipset servisi aktif";
+            if (foundAny) return "AMD Chipset servisi yüklü ancak durdurulmuş";
+            return "AMD 3D V-Cache / Chipset servisi bulunamadı";
+        }
+        catch
+        {
+            return "";
+        }
+    }
+
+    private static bool? ReadSsdTrimEnabled()
+    {
+        try
+        {
+            var res = ProcessRunner.RunSync("fsutil", "behavior query DisableDeleteNotify", 5000);
+            if (res.ExitCode == 0 && !string.IsNullOrWhiteSpace(res.StdOut))
+            {
+                var m = Regex.Match(res.StdOut, @"NTFS\s+DisableDeleteNotify\s*=\s*(\d+)", RegexOptions.IgnoreCase);
+                if (!m.Success)
+                    m = Regex.Match(res.StdOut, @"DisableDeleteNotify\s*=\s*(\d+)", RegexOptions.IgnoreCase);
+                if (m.Success && int.TryParse(m.Groups[1].Value, out var val))
+                    return val == 0;
+            }
+        }
+        catch { }
+        return null;
     }
 }

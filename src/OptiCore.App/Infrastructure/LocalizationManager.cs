@@ -16,6 +16,7 @@ public static class LocalizationManager
     {
         var normalized = string.Equals(lang, "en", StringComparison.OrdinalIgnoreCase) ? "en" : "tr";
         CurrentLanguage = normalized;
+        CoreLocalization.IsEnglish = IsEnglish;
 
         var app = Application.Current;
         if (app != null)

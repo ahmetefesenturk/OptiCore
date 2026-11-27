@@ -26,6 +26,9 @@
 
                 <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button x:Name="TroubleshootBtn" Content="{DynamicResource Str_TroubleshootQuick}" Style="{StaticResource SecondaryButton}"
+                                Padding="11,9" Margin="0,0,8,0" Click="TroubleshootBtn_Click"
+                                ToolTip="Son değişiklikleri görür, PC hatalarını tarar ve şüpheli ayarı tek tıkla geri alır."/>
                         <Button x:Name="ExportProofBtn" Content="Öncesi / Sonrası Rapor" Style="{StaticResource SecondaryButton}"
                                 Padding="12,9" Margin="0,0,8,0" Visibility="Collapsed" Click="ExportProofBtn_Click"/>
                         <Button x:Name="GameSessionBtn" Style="{StaticResource SecondaryButton}" Padding="14,9" Click="GameSessionBtn_Click">
@@ -44,39 +47,39 @@
             <UniformGrid Columns="4" Margin="0,0,0,12">
                 <Border x:Name="LiveCpuCard" Style="{StaticResource CardBorder}" Margin="0,0,8,0" Padding="14,12">
                     <StackPanel>
-                        <TextBlock Text="CPU" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5"/>
+                        <TextBlock Text="CPU" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5"/>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,3,0,4">
-                            <TextBlock x:Name="LiveCpuText" Text="0%" FontSize="22" FontWeight="Bold" Foreground="{StaticResource AccentBrush}"/>
-                            <TextBlock x:Name="LiveCpuTempText" Text="" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" Margin="8,0,0,3" VerticalAlignment="Bottom"/>
+                            <TextBlock x:Name="LiveCpuText" Text="0%" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
+                            <TextBlock x:Name="LiveCpuTempText" Text="" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="8,0,0,3" VerticalAlignment="Bottom"/>
                         </StackPanel>
-                        <controls:SparklineControl x:Name="CpuSparkline" StrokeBrush="{StaticResource AccentBrush}"/>
+                        <controls:SparklineControl x:Name="CpuSparkline" StrokeBrush="{DynamicResource AccentBrush}"/>
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource CardBorder}" Margin="4,0,4,0" Padding="14,12">
                     <StackPanel>
-                        <TextBlock Text="RAM" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5"/>
+                        <TextBlock Text="RAM" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5"/>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,3,0,4">
-                            <TextBlock x:Name="LiveRamText" Text="0%" FontSize="22" FontWeight="Bold" Foreground="#34D399"/>
-                            <TextBlock x:Name="LiveRamDetailText" Text="" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" Margin="8,0,0,3" VerticalAlignment="Bottom"/>
+                            <TextBlock x:Name="LiveRamText" Text="0%" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource MetricRamBrush}"/>
+                            <TextBlock x:Name="LiveRamDetailText" Text="" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="8,0,0,3" VerticalAlignment="Bottom"/>
                         </StackPanel>
-                        <controls:SparklineControl x:Name="RamSparkline" StrokeBrush="#34D399"/>
+                        <controls:SparklineControl x:Name="RamSparkline" StrokeBrush="{DynamicResource MetricRamBrush}"/>
                     </StackPanel>
                 </Border>
                 <Border x:Name="LiveGpuCard" Style="{StaticResource CardBorder}" Margin="4,0,4,0" Padding="14,12">
                     <StackPanel>
-                        <TextBlock Text="GPU" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5"/>
+                        <TextBlock Text="GPU" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5"/>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,3,0,4">
-                            <TextBlock x:Name="LiveGpuText" Text="--" FontSize="22" FontWeight="Bold" Foreground="#A78BFA"/>
-                            <TextBlock x:Name="LiveGpuTempText" Text="" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" Margin="8,0,0,3" VerticalAlignment="Bottom"/>
+                            <TextBlock x:Name="LiveGpuText" Text="--" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource MetricGpuBrush}"/>
+                            <TextBlock x:Name="LiveGpuTempText" Text="" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="8,0,0,3" VerticalAlignment="Bottom"/>
                         </StackPanel>
-                        <controls:SparklineControl x:Name="GpuSparkline" StrokeBrush="#A78BFA"/>
+                        <controls:SparklineControl x:Name="GpuSparkline" StrokeBrush="{DynamicResource MetricGpuBrush}"/>
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource CardBorder}" Margin="8,0,0,0" Padding="14,12">
                     <StackPanel>
-                        <TextBlock Text="Ping (1.1.1.1)" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5"/>
-                        <TextBlock x:Name="LivePingText" Text="-- ms" FontSize="22" FontWeight="Bold" Foreground="#FBBF24" Margin="0,3,0,4"/>
-                        <controls:SparklineControl x:Name="PingSparkline" StrokeBrush="#FBBF24" AutoScaleMax="True"/>
+                        <TextBlock Text="Ping (1.1.1.1)" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5"/>
+                        <TextBlock x:Name="LivePingText" Text="-- ms" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource MetricPingBrush}" Margin="0,3,0,4"/>
+                        <controls:SparklineControl x:Name="PingSparkline" StrokeBrush="{DynamicResource MetricPingBrush}" AutoScaleMax="True"/>
                     </StackPanel>
                 </Border>
             </UniformGrid>
@@ -102,44 +105,44 @@
             <UniformGrid Columns="3" Margin="0,0,0,8">
                 <Border Style="{StaticResource CardBorder}" Margin="0,0,8,8" Padding="12">
                     <StackPanel>
-                        <TextBlock Text="İşlemci" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                        <TextBlock Text="İşlemci" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
                         <TextBlock x:Name="HwCpuName" FontWeight="SemiBold" Margin="0,3,0,2"/>
-                        <TextBlock x:Name="HwCpuMeta" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5"/>
+                        <TextBlock x:Name="HwCpuMeta" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5"/>
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource CardBorder}" Margin="4,0,4,8" Padding="12">
                     <StackPanel>
-                        <TextBlock Text="Ekran Kartı" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                        <TextBlock Text="Ekran Kartı" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
                         <TextBlock x:Name="HwGpuName" FontWeight="SemiBold" Margin="0,3,0,2"/>
-                        <TextBlock x:Name="HwGpuMeta" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5"/>
+                        <TextBlock x:Name="HwGpuMeta" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5"/>
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource CardBorder}" Margin="8,0,0,8" Padding="12">
                     <StackPanel>
-                        <TextBlock Text="Bellek" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                        <TextBlock Text="Bellek" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
                         <TextBlock x:Name="HwRamName" FontWeight="SemiBold" Margin="0,3,0,2"/>
-                        <TextBlock x:Name="HwRamMeta" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5"/>
+                        <TextBlock x:Name="HwRamMeta" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5"/>
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource CardBorder}" Margin="0,0,8,0" Padding="12">
                     <StackPanel>
-                        <TextBlock Text="Depolama" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                        <TextBlock Text="Depolama" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
                         <TextBlock x:Name="HwDiskName" FontWeight="SemiBold" Margin="0,3,0,2"/>
-                        <TextBlock x:Name="HwDiskMeta" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5"/>
+                        <TextBlock x:Name="HwDiskMeta" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5"/>
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource CardBorder}" Margin="4,0,4,0" Padding="12">
                     <StackPanel>
-                        <TextBlock Text="Ağ" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                        <TextBlock Text="Ağ" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
                         <TextBlock x:Name="HwNetName" FontWeight="SemiBold" Margin="0,3,0,2"/>
-                        <TextBlock x:Name="HwNetMeta" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5"/>
+                        <TextBlock x:Name="HwNetMeta" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5"/>
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource CardBorder}" Margin="8,0,0,0" Padding="12">
                     <StackPanel>
-                        <TextBlock Text="Sistem &amp; Güç" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                        <TextBlock Text="Sistem &amp; Güç" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
                         <TextBlock x:Name="HwOsName" FontWeight="SemiBold" Margin="0,3,0,2"/>
-                        <TextBlock x:Name="HwPowerMeta" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5"/>
+                        <TextBlock x:Name="HwPowerMeta" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5"/>
                     </StackPanel>
                 </Border>
             </UniformGrid>

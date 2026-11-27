@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -16,18 +19,56 @@ public partial class SettingsView : UserControl
 {
     private readonly MainWindow _host;
     private string? _latestReleaseUrl;
+    private List<SuspectChangeItem> _currentSuspects = new();
+
+    private sealed record SymptomOption(TroubleshootSymptom Symptom, string Label)
+    {
+        public override string ToString() => Label;
+    }
 
     public SettingsView(MainWindow host)
     {
         InitializeComponent();
         _host = host;
+        InitSymptomOptions();
+        UpdateVersionBanner();
         UpdateAppearanceButtons();
+    }
+
+    private void InitSymptomOptions()
+    {
+        SymptomCombo.ItemsSource = new List<SymptomOption>
+        {
+            new(TroubleshootSymptom.RecentChanges, "Son Değişiklikler (Tümü - En Yeniden)"),
+            new(TroubleshootSymptom.NetworkWifi, "İnternet / Wi-Fi / Ping / Ağ Sorunu"),
+            new(TroubleshootSymptom.GpuGamesDisplay, "Oyun FPS / Siyah Ekran / Alt+Tab / Ekran Sorunu"),
+            new(TroubleshootSymptom.AudioInputUsb, "Ses / Mikrofon / Fare / Klavye / USB Sorunu"),
+            new(TroubleshootSymptom.BootPowerSearch, "Açılış / Güç / Uyku / Arama / Dosya Bulma Sorunu"),
+            new(TroubleshootSymptom.AppsUpdatesBrowsers, "Uygulama / Tarayıcı / Windows Update Sorunu")
+        };
+        SymptomCombo.SelectedIndex = 0;
+    }
+
+    private void UpdateVersionBanner()
+    {
+        var ver = Assembly.GetExecutingAssembly().GetName().Version;
+        var verStr = ver != null ? $"{ver.Major}.{ver.Minor}.{ver.Build}" : "2.5.0";
+        UpdateStatusText.Text = $"OptiCore v{verStr} • İsteğe bağlı sürüm kontrolü (arka planda otomatik istek gönderilmez)";
+    }
+
+    public void FocusTroubleshooter()
+    {
+        RefreshBackups();
+        MainScroll.ScrollToTop();
     }
 
     public void RefreshBackups()
     {
         LogPathText.Text = $"Günlük: {AppPaths.LogFile}";
         UpdateAppearanceButtons();
+        RefreshSuspectsForSelectedSymptom();
+        RefreshPreGameProcs();
+        RefreshLogPreview();
         _ = RefreshBackupsAsync();
         _ = RefreshRuntimesAsync();
     }
@@ -109,6 +150,238 @@ public partial class SettingsView : UserControl
         {
             DialogService.ShowError("Hata", $"Bağlantı açılamadı: {ex.Message}");
         }
+    }
+
+    private void SymptomCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        => RefreshSuspectsForSelectedSymptom();
+
+    private void RefreshSuspectsForSelectedSymptom()
+    {
+        if (SymptomCombo.SelectedItem is not SymptomOption opt) return;
+        _currentSuspects = TroubleshooterService.GetSuspectsForSymptom(opt.Symptom);
+        SuspectChangesGrid.ItemsSource = _currentSuspects;
+        RevertAllSuspectsBtn.IsEnabled = _currentSuspects.Count > 0;
+    }
+
+    private async void ScanPcErrorsBtn_Click(object sender, RoutedEventArgs e)
+    {
+        TroubleshootScanReport? report = null;
+        await _host.RunBusyAsync("Son 24 saatlik Windows olay günlükleri taranıyor...", async _ =>
+        {
+            report = await TroubleshooterService.ScanSystemErrorsAsync(hoursBack: 24);
+        });
+
+        if (report == null) return;
+        TroubleshootStatusText.Text = report.SummaryText;
+        DetectedIssuesGrid.ItemsSource = report.Issues;
+        DetectedIssuesGrid.Visibility = report.Issues.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        var matched = report.Issues.SelectMany(i => i.MatchingSuspects)
+            .GroupBy(s => s.TweakId, StringComparer.OrdinalIgnoreCase)
+            .Select(g => g.OrderByDescending(x => x.HappenedBeforeError).First())
+            .ToList();
+
+        if (matched.Count > 0)
+        {
+            _currentSuspects = matched;
+            SuspectChangesGrid.ItemsSource = _currentSuspects;
+            RevertAllSuspectsBtn.IsEnabled = true;
+        }
+        else
+        {
+            RefreshSuspectsForSelectedSymptom();
+        }
+    }
+
+    private async void RevertSingleSuspectBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string tweakId } || string.IsNullOrWhiteSpace(tweakId)) return;
+        await _host.RunBusyAsync("Değişiklik geri alınıyor...", _ =>
+        {
+            TroubleshooterService.RevertChangeById(tweakId);
+            _host.ReloadProfile();
+            return Task.CompletedTask;
+        });
+        RefreshBackups();
+        DialogService.Toast($"Geri alındı: {tweakId}", ToastKind.Success);
+    }
+
+    private async void RevertAllSuspectsBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentSuspects.Count == 0) return;
+        if (!DialogService.Confirm(
+            "Şüpheli Değişiklikleri Geri Al",
+            $"Listelenen {_currentSuspects.Count} değişiklik orijinal haline geri alınacak. Onaylıyor musunuz?",
+            isDanger: true))
+            return;
+
+        var ids = _currentSuspects.Select(s => s.TweakId).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        await _host.RunBusyAsync("Şüpheli değişiklikler geri alınıyor...", _ =>
+        {
+            foreach (var id in ids)
+            {
+                try { TroubleshooterService.RevertChangeById(id); }
+                catch (Exception ex) { AppLogger.Warn($"Şüpheli geri alma uyarısı ({id}): {ex.Message}"); }
+            }
+            _host.ReloadProfile();
+            return Task.CompletedTask;
+        });
+        RefreshBackups();
+        DialogService.Toast($"{ids.Count} şüpheli değişiklik geri alındı.", ToastKind.Success);
+    }
+
+    private async void UndoLastChangeBtn_Click(object sender, RoutedEventArgs e)
+    {
+        string? revertedTitle = null;
+        await _host.RunBusyAsync("En son değişiklik geri alınıyor...", _ =>
+        {
+            revertedTitle = TroubleshooterService.RevertLastChange();
+            if (revertedTitle != null)
+                _host.ReloadProfile();
+            return Task.CompletedTask;
+        });
+
+        RefreshBackups();
+        if (revertedTitle == null)
+            DialogService.Toast("Geri alınacak kayıtlı değişiklik bulunamadı.", ToastKind.Info);
+        else
+            DialogService.Toast($"Son değişiklik geri alındı: {revertedTitle}", ToastKind.Success);
+    }
+
+    private async void UndoLastHourBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var recent = BackupStore.GetRecentTweakIds(TimeSpan.FromHours(1));
+        if (recent.Count == 0)
+        {
+            DialogService.Toast("Son 1 saatte kaydedilmiş değişiklik yok.", ToastKind.Info);
+            return;
+        }
+        if (!DialogService.Confirm(
+            "Son 1 Saati Geri Al",
+            $"Son 1 saat içinde yapılan {recent.Count} değişiklik geri alınacak. Onaylıyor musunuz?",
+            isDanger: true))
+            return;
+
+        int count = 0;
+        await _host.RunBusyAsync("Son 1 saatlik değişiklikler geri alınıyor...", _ =>
+        {
+            count = TroubleshooterService.RevertRecentChanges(TimeSpan.FromHours(1));
+            _host.ReloadProfile();
+            return Task.CompletedTask;
+        });
+        RefreshBackups();
+        DialogService.Toast($"Son 1 saatteki {count} değişiklik geri alındı.", ToastKind.Success);
+    }
+
+    private async void RevertSelectedBackupBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (BackupsGrid.SelectedItem is not BackupSummaryRow row)
+        {
+            DialogService.Toast("Önce yedek listesinden bir satır seçin.", ToastKind.Warning);
+            return;
+        }
+
+        if (!DialogService.Confirm(
+            "Seçili Yedeği Geri Al",
+            $"Hedef: {row.Target}\nOrijinal Değer: {row.OriginalState}\n\nBu değişiklik geri alınsın mı?",
+            isDanger: true))
+            return;
+
+        await _host.RunBusyAsync("Seçili yedek geri yükleniyor...", _ =>
+        {
+            if (!string.IsNullOrWhiteSpace(row.TweakId) && row.TweakId is not "gpu-pref" and not "game-compat")
+                TroubleshooterService.RevertChangeById(row.TweakId);
+            else
+                BackupStore.RestoreSingleBackupRow(row);
+            _host.ReloadProfile();
+            return Task.CompletedTask;
+        });
+        RefreshBackups();
+        DialogService.Toast("Seçili yedek geri alındı.", ToastKind.Success);
+    }
+
+    private void ExportBackupsBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new SaveFileDialog
+        {
+            Title = "OptiCore Yedek Dosyasını Kaydet",
+            Filter = "JSON Yedek (*.json)|*.json",
+            FileName = $"OptiCore-Backup-{DateTime.Now:yyyyMMdd}.json"
+        };
+        if (dlg.ShowDialog() != true) return;
+        try
+        {
+            BackupStore.ExportBackupJson(dlg.FileName);
+            DialogService.Toast("Yedek dosyası dışa aktarıldı.", ToastKind.Success);
+        }
+        catch (Exception ex)
+        {
+            DialogService.ShowError("Hata", ex.Message);
+        }
+    }
+
+    private void RefreshPreGameProcs()
+    {
+        var list = SettingsStore.Load().PreGameCloseProcessNames;
+        PreGameProcsList.ItemsSource = list.ToList();
+        PreGameProcEmptyText.Visibility = list.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void AddPreGameProcBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var name = PreGameProcInput.Text.Trim();
+        if (string.IsNullOrWhiteSpace(name)) return;
+        if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            name = name[..^4];
+
+        SettingsStore.Update(s =>
+        {
+            if (!s.PreGameCloseProcessNames.Contains(name, StringComparer.OrdinalIgnoreCase))
+                s.PreGameCloseProcessNames.Add(name);
+        });
+        PreGameProcInput.Text = "";
+        RefreshPreGameProcs();
+        DialogService.Toast($"Oyun öncesi listesine eklendi: {name}", ToastKind.Success, 2200);
+    }
+
+    private void RemovePreGameProcBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string name }) return;
+        SettingsStore.Update(s => s.PreGameCloseProcessNames.RemoveAll(x => string.Equals(x, name, StringComparison.OrdinalIgnoreCase)));
+        RefreshPreGameProcs();
+    }
+
+    private void RefreshLogPreview()
+    {
+        var warnOnly = LogWarnOnlyCheck.IsChecked == true;
+        var lines = DiagnosticBundleService.ReadRecentLogLines(150, warnOnly);
+        LogPreviewBox.Text = lines.Count > 0 ? string.Join(Environment.NewLine, lines) : "(Kayıt bulunamadı)";
+        LogPreviewBox.ScrollToEnd();
+    }
+
+    private void LogFilterChanged(object sender, RoutedEventArgs e)
+    {
+        if (IsLoaded) RefreshLogPreview();
+    }
+
+    private void RefreshLogPreviewBtn_Click(object sender, RoutedEventArgs e) => RefreshLogPreview();
+
+    private async void ExportDiagnosticZipBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new SaveFileDialog
+        {
+            Title = "Tanılama Paketi Kaydet",
+            Filter = "ZIP Arşivi (*.zip)|*.zip",
+            FileName = $"OptiCore-Diagnostics-{DateTime.Now:yyyyMMdd-HHmm}.zip"
+        };
+        if (dlg.ShowDialog() != true) return;
+
+        await _host.RunBusyAsync("Tanılama paketi (.zip) oluşturuluyor...", _ =>
+        {
+            DiagnosticBundleService.ExportDiagnosticZip(dlg.FileName, _host.Profile);
+            return Task.CompletedTask;
+        });
+        DialogService.Toast("Tanılama paketi kaydedildi.", ToastKind.Success);
     }
 
     private async Task RefreshBackupsAsync()

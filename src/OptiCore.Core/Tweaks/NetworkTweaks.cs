@@ -51,7 +51,19 @@ internal static class NetworkTweaks
             BuildQosGamingTweak(),
             BuildWifiPowerMaxTweak(),
             BuildWifiDriverAntiSpikeTweak(),
-            BuildWifiBgScanOffTweak()
+            BuildWifiBgScanOffTweak(),
+
+            new RegistryTweak(
+                "net-dns-neg-cache",
+                "Hatalı DNS Önbellek Beklemesini Sıfırla",
+                "Anlık ağ kopmalarında başarısız DNS kayıtlarının önbellekte takılı kalmasını önler.",
+                TweakCategory.Network,
+                TweakRisk.Guvenli,
+                false,
+                new[]
+                {
+                    new RegistryEntrySpec(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Services\Dnscache\Parameters", "MaxNegativeCacheTtl", RegistryValueKind.DWord, 0)
+                })
         };
     }
 

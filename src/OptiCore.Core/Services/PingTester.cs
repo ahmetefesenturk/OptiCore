@@ -131,13 +131,13 @@ public static class PingTester
     {
         var regions = new (string Label, string Host)[]
         {
+            ("İstanbul / TR (CF Anycast)", "1.1.1.1"),
             ("Frankfurt (EU Central)", "dynamodb.eu-central-1.amazonaws.com"),
-            ("Viyana / Anycast (CF)", "1.1.1.1"),
+            ("Amsterdam / Batı Avrupa", "dynamodb.eu-west-1.amazonaws.com"),
             ("Londra (EU West 2)", "dynamodb.eu-west-2.amazonaws.com"),
-            ("İrlanda (EU West 1)", "dynamodb.eu-west-1.amazonaws.com"),
             ("Paris (EU West 3)", "dynamodb.eu-west-3.amazonaws.com"),
             ("Stockholm (EU North)", "dynamodb.eu-north-1.amazonaws.com"),
-            ("Google DNS", "8.8.8.8")
+            ("Google Anycast", "8.8.8.8")
         };
 
         var tasks = regions.Select(r => PingHostAsync(r.Label, r.Host, count, ct));
@@ -216,26 +216,51 @@ public static class PingTester
 
         if (enableDoh)
         {
-            ConfigureDohBestEffort(primary);
-            if (!string.IsNullOrWhiteSpace(secondary))
-                ConfigureDohBestEffort(secondary);
+            var configuredDohIps = new List<string>();
+            if (ConfigureDohBestEffort(primary))
+                configuredDohIps.Add(primary);
+            if (!string.IsNullOrWhiteSpace(secondary) && ConfigureDohBestEffort(secondary))
+                configuredDohIps.Add(secondary);
+            if (configuredDohIps.Count > 0)
+            {
+                BackupStore.EnsureCustomBackup(
+                    $"DOH::{adapter.Name}",
+                    string.Join(",", configuredDohIps),
+                    "dns-custom",
+                    $"DoH Şifreleme ({adapter.Name})");
+            }
         }
 
         ProcessRunner.RunSync("ipconfig", "/flushdns", 10000);
         AppLogger.Info($"DNS değiştirildi ({adapter.Name}): {primary}, {secondary} (DoH={enableDoh})");
     }
 
-    private static void ConfigureDohBestEffort(string ip)
+    private static bool ConfigureDohBestEffort(string ip)
     {
         if (!DohTemplates.TryGetValue(ip, out var template))
-            return;
+            return false;
         try
         {
-            ProcessRunner.RunSync("netsh", $"dns add encryption server={ip} dohtemplate={template} autoupgrade=yes udpfallback=no", 6000);
+            var res = ProcessRunner.RunSync("netsh", $"dns add encryption server={ip} dohtemplate={template} autoupgrade=yes udpfallback=no", 6000);
+            return res.ExitCode == 0;
         }
         catch
         {
             // Older builds or restricted environments may skip netsh DoH gracefully.
+            return false;
+        }
+    }
+
+    private static void DeleteDohBestEffort(string ip)
+    {
+        if (string.IsNullOrWhiteSpace(ip)) return;
+        try
+        {
+            ProcessRunner.RunSync("netsh", $"dns delete encryption server={ip}", 6000);
+        }
+        catch
+        {
+            // Non-fatal if rule didn't exist or OS doesn't support netsh DoH.
         }
     }
 
@@ -243,6 +268,26 @@ public static class PingTester
     {
         var adapter = SystemProfiler.ReadActiveAdapter();
         if (adapter == null) return;
+
+        var dohIps = BackupStore.PopCustomBackup($"DOH::{adapter.Name}");
+        var ipsToClean = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!string.IsNullOrWhiteSpace(dohIps))
+        {
+            foreach (var ip in dohIps.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                ipsToClean.Add(ip);
+        }
+        else
+        {
+            foreach (var dnsIp in adapter.DnsServers)
+            {
+                if (DohTemplates.ContainsKey(dnsIp))
+                    ipsToClean.Add(dnsIp);
+            }
+        }
+
+        foreach (var ip in ipsToClean)
+            DeleteDohBestEffort(ip);
+
         var orig = BackupStore.PopCustomBackup($"DNS::{adapter.Name}");
         var escapedName = adapter.Name.Replace("'", "''");
         if (string.IsNullOrWhiteSpace(orig))

@@ -22,24 +22,32 @@ public partial class TweakCardControl : UserControl
 
         RebootBadge.Visibility = tweak.RequiresReboot ? Visibility.Visible : Visibility.Collapsed;
         ApplyLocalization();
-        LocalizationManager.LanguageChanged += _ => ApplyLocalization();
+        Loaded += (_, _) =>
+        {
+            LocalizationManager.LanguageChanged -= OnLanguageChanged;
+            LocalizationManager.LanguageChanged += OnLanguageChanged;
+            ApplyLocalization();
+        };
+        Unloaded += (_, _) => LocalizationManager.LanguageChanged -= OnLanguageChanged;
 
         switch (tweak.Risk)
         {
             case TweakRisk.Guvenli:
-                RiskBadge.Background = new SolidColorBrush(Color.FromRgb(16, 56, 44));
-                RiskText.Foreground = new SolidColorBrush(Color.FromRgb(52, 211, 153));
+                RiskBadge.SetResourceReference(Border.BackgroundProperty, "RiskSafeBgBrush");
+                RiskText.SetResourceReference(TextBlock.ForegroundProperty, "RiskSafeFgBrush");
                 break;
             case TweakRisk.Orta:
-                RiskBadge.Background = new SolidColorBrush(Color.FromRgb(62, 40, 15));
-                RiskText.Foreground = new SolidColorBrush(Color.FromRgb(251, 191, 36));
+                RiskBadge.SetResourceReference(Border.BackgroundProperty, "RiskMediumBgBrush");
+                RiskText.SetResourceReference(TextBlock.ForegroundProperty, "RiskMediumFgBrush");
                 break;
             case TweakRisk.Gelismis:
-                RiskBadge.Background = new SolidColorBrush(Color.FromRgb(62, 22, 26));
-                RiskText.Foreground = new SolidColorBrush(Color.FromRgb(248, 113, 113));
+                RiskBadge.SetResourceReference(Border.BackgroundProperty, "RiskAdvancedBgBrush");
+                RiskText.SetResourceReference(TextBlock.ForegroundProperty, "RiskAdvancedFgBrush");
                 break;
         }
     }
+
+    private void OnLanguageChanged(string _) => ApplyLocalization();
 
     private void ApplyLocalization()
     {
@@ -76,11 +84,14 @@ public partial class TweakCardControl : UserControl
         if (_suppressClick) return;
         var apply = ToggleSwitch.IsChecked == true;
 
+        var (locTitle, locDesc) = TweakLocalizer.GetLocalizedText(Tweak);
         if (apply && Tweak.Risk == TweakRisk.Gelismis)
         {
             var confirm = DialogService.Confirm(
-                "Gelişmiş Ayar Onayı",
-                $"{Tweak.Title}\n\n{Tweak.WarningNote ?? Tweak.Description}\n\nBu gelişmiş ayarı uygulamak istiyor musunuz?",
+                LocalizationManager.IsEnglish ? "Advanced Tweak Confirmation" : "Gelişmiş Ayar Onayı",
+                LocalizationManager.IsEnglish
+                    ? $"{locTitle}\n\n{locDesc}\n\nDo you want to apply this advanced tweak?"
+                    : $"{locTitle}\n\n{Tweak.WarningNote ?? locDesc}\n\nBu gelişmiş ayarı uygulamak istiyor musunuz?",
                 isDanger: true);
             if (!confirm)
             {
@@ -107,13 +118,17 @@ public partial class TweakCardControl : UserControl
             RefreshState();
             StateChanged?.Invoke();
             DialogService.Toast(
-                apply ? $"Uygulandı: {Tweak.Title}" : $"Geri alındı: {Tweak.Title}",
+                apply
+                    ? (LocalizationManager.IsEnglish ? $"Applied: {locTitle}" : $"Uygulandı: {locTitle}")
+                    : (LocalizationManager.IsEnglish ? $"Reverted: {locTitle}" : $"Geri alındı: {locTitle}"),
                 ToastKind.Success,
                 2600);
         }
         catch (Exception ex)
         {
-            DialogService.ShowError("OptiCore", $"Ayar uygulanırken hata oluştu:\n{ex.Message}");
+            DialogService.ShowError("OptiCore", LocalizationManager.IsEnglish
+                ? $"Error applying tweak:\n{ex.Message}"
+                : $"Ayar uygulanırken hata oluştu:\n{ex.Message}");
             RefreshState();
         }
         finally

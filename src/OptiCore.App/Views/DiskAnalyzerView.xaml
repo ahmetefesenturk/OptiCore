@@ -40,12 +40,12 @@
                             <Grid>
                                 <TextBlock Text="{Binding DisplayTitle}" FontWeight="SemiBold" FontSize="13.5"/>
                                 <TextBlock Text="{Binding PercentText}" FontWeight="Bold" FontSize="13"
-                                           Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Right"/>
+                                           Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Right"/>
                             </Grid>
                             <ProgressBar Minimum="0" Maximum="100" Value="{Binding UsedPercent, Mode=OneWay}"
                                          Height="5" Margin="0,7,0,6"
                                          Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource BgProgressTrackBrush}" BorderThickness="0"/>
-                            <TextBlock Text="{Binding UsageSummary}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
+                            <TextBlock Text="{Binding UsageSummary}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
                         </StackPanel>
                     </Border>
                 </DataTemplate>
@@ -60,7 +60,7 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock x:Name="ScanStatusText" Text="Başlamak için 'Tüm Diskleri Tara' butonuna tıklayın veya yukarıdan bir disk seçin."
-                           FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                           FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                 <ProgressBar x:Name="ScanProgressBar" Grid.Column="1" Width="160" Height="5" IsIndeterminate="True"
                              Visibility="Collapsed" Margin="14,0,0,0"
                              Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource BgProgressTrackBrush}" BorderThickness="0"/>

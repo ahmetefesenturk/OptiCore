@@ -82,9 +82,29 @@ public static class StorageHealthService
 
     public static async Task<ProcessResult> RunSsdTrimAsync(IProgress<string>? progress = null, CancellationToken ct = default)
     {
-        progress?.Report("C: sürücüsü için SSD TRIM (ReTrim) başlatılıyor...");
-        var res = await ProcessRunner.RunPowerShellAsync("Optimize-Volume -DriveLetter C -ReTrim -Verbose", progress, ct, timeoutMs: 120000).ConfigureAwait(false);
-        progress?.Report(res.ExitCode == 0 ? "SSD TRIM başarıyla tamamlandı." : $"SSD TRIM çıkış kodu: {res.ExitCode}");
-        return res;
+        progress?.Report("SSD sürücüleri tespit ediliyor...");
+        var listRes = ProcessRunner.RunPowerShellSync(
+            "Get-PhysicalDisk | Where-Object { $_.MediaType -eq 'SSD' } | Get-Disk | Get-Partition | Where-Object { $_.DriveLetter -match '^[A-Z]$' } | Select-Object -ExpandProperty DriveLetter -Unique",
+            10000);
+
+        var letters = listRes.StdOut
+            .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(s => char.ToUpperInvariant(s[0]))
+            .Distinct()
+            .ToList();
+
+        if (letters.Count == 0)
+            letters.Add('C');
+
+        ProcessResult lastRes = new(0, "", "");
+        foreach (var letter in letters)
+        {
+            ct.ThrowIfCancellationRequested();
+            progress?.Report($"{letter}: sürücüsü için SSD TRIM (ReTrim) çalıştırılıyor...");
+            lastRes = await ProcessRunner.RunPowerShellAsync($"Optimize-Volume -DriveLetter {letter} -ReTrim -Verbose", progress, ct, timeoutMs: 120000).ConfigureAwait(false);
+        }
+
+        progress?.Report(lastRes.ExitCode == 0 ? $"SSD TRIM tamamlandı ({string.Join(", ", letters.Select(l => $"{l}:"))})." : $"SSD TRIM çıkış kodu: {lastRes.ExitCode}");
+        return lastRes;
     }
 }
