@@ -62,7 +62,45 @@ public partial class NetworkView : UserControl
             NetTweaksPanel.Children.Add(card);
         }
         ApplyFilter();
+        RefreshWifiCard();
         _ = RefreshStatesAsync();
+    }
+
+    private void RefreshWifiCard()
+    {
+        if (_host.Profile.ActiveAdapter?.IsWifi != true)
+        {
+            WifiCard.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        WifiCard.Visibility = Visibility.Visible;
+        var w = WifiOptimizerService.GetActiveWifiInfo();
+        if (!w.Connected)
+        {
+            WifiSummaryText.Text = "Wi-Fi bağlantısı algılanamadı.";
+            WifiWarningsText.Visibility = Visibility.Collapsed;
+            WifiAdviceText.Text = "";
+            return;
+        }
+
+        var rssiPart = w.RssiDbm.HasValue ? $" ({w.RssiDbm} dBm)" : "";
+        var dfsTag = w.IsDfsChannel ? " [DFS]" : "";
+        var scanTag = w.AutoConfigEnabled ? "Tarama: Açık" : "Tarama: Duraklatıldı";
+        WifiSummaryText.Text =
+            $"{w.Ssid}  •  {w.WifiGeneration} ({w.Band})  •  Kanal {w.Channel}{dfsTag}  •  Sinyal: %{w.SignalPercent}{rssiPart}  •  Rx/Tx: {w.RxRateMbps:F0}/{w.TxRateMbps:F0} Mbps  •  {scanTag}";
+
+        if (w.Warnings.Count > 0)
+        {
+            WifiWarningsText.Text = "Uyarı: " + string.Join(" | ", w.Warnings);
+            WifiWarningsText.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            WifiWarningsText.Visibility = Visibility.Collapsed;
+        }
+
+        WifiAdviceText.Text = "Öneri: " + string.Join(" • ", w.RouterAdvice);
     }
 
     private void ApplyFilter() => FilterBar.ApplyFilter(_cards);
@@ -178,6 +216,7 @@ public partial class NetworkView : UserControl
             var hasGames = SettingsStore.Load().MyGameExes.Count > 0;
             foreach (var t in TweakCatalog.ForCategory(TweakCategory.Network, _host.Profile)
                 .Where(t => t.Risk != TweakRisk.Gelismis
+                    && t.Id is not "net-wifi-roam-power" and not "net-wifi-bgscan-off"
                     && (hasGames || !t.Id.Equals("net-qos-gaming", StringComparison.OrdinalIgnoreCase))))
             {
                 try
@@ -257,6 +296,7 @@ public partial class NetworkView : UserControl
             RestorePointService.EnsureSessionRestorePoint(out string _rp);
             var hasGames = SettingsStore.Load().MyGameExes.Count > 0;
             foreach (var c in _cards.Where(x => x.Tweak.Risk != TweakRisk.Gelismis
+                && x.Tweak.Id is not "net-wifi-roam-power" and not "net-wifi-bgscan-off"
                 && (hasGames || !x.Tweak.Id.Equals("net-qos-gaming", StringComparison.OrdinalIgnoreCase))))
             {
                 try
@@ -353,5 +393,72 @@ public partial class NetworkView : UserControl
             var hops = await NetworkDiagnostics.RunTracerouteAsync(host);
             await Dispatcher.InvokeAsync(() => TraceGrid.ItemsSource = hops);
         });
+    }
+
+    private void RefreshWifiInfoBtn_Click(object sender, RoutedEventArgs e)
+    {
+        RefreshWifiCard();
+        DialogService.Toast("Wi-Fi bağlantı bilgileri yenilendi.", ToastKind.Info, 2200);
+    }
+
+    private async void RunRouterSpikeBtn_Click(object sender, RoutedEventArgs e)
+    {
+        await _host.RunBusyAsync("Modem spike testi başlatılıyor (yaklaşık 15 sn)...", async progress =>
+        {
+            var res = await WifiOptimizerService.RunRouterSpikeTestAsync(60, progress);
+            await Dispatcher.InvokeAsync(() =>
+            {
+                RouterSpikeResultText.Text = $"Modem ({res.GatewayIp}): {res.Diagnosis}";
+                RouterSpikeResultText.SetResourceReference(
+                    TextBlock.ForegroundProperty,
+                    res.SpikeCount == 0 && res.LossPercent == 0 ? "SuccessBrush" : "WarningBrush");
+                RouterSpikeResultText.Visibility = Visibility.Visible;
+            });
+        });
+    }
+
+    private async void ScanWifiChannelsBtn_Click(object sender, RoutedEventArgs e)
+    {
+        await _host.RunBusyAsync("Çevredeki Wi-Fi kanalları taranıyor...", async _ =>
+        {
+            var scan = await WifiOptimizerService.ScanNearbyChannelsAsync();
+            await Dispatcher.InvokeAsync(() =>
+            {
+                WifiChannelsNoteText.Text = scan.Note;
+                WifiChannelsGrid.ItemsSource = scan.Channels;
+                WifiChannelsPanel.Visibility = Visibility.Visible;
+            });
+        });
+    }
+
+    private async void RefreshWifiProfilesBtn_Click(object sender, RoutedEventArgs e)
+    {
+        await _host.RunBusyAsync("Kayıtlı Wi-Fi profilleri okunuyor...", async _ =>
+        {
+            var profiles = WifiOptimizerService.GetSavedProfiles();
+            await Dispatcher.InvokeAsync(() =>
+            {
+                WifiProfilesGrid.ItemsSource = profiles;
+                WifiProfilesPanel.Visibility = profiles.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            });
+        });
+    }
+
+    private async void ToggleWifiProfileAutoConnectBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: WifiSavedProfile profile }) return;
+        try
+        {
+            bool nextAuto = !profile.AutoConnect;
+            WifiOptimizerService.SetProfileAutoConnect(profile.InterfaceName, profile.Name, nextAuto);
+            var refreshed = WifiOptimizerService.GetSavedProfiles();
+            WifiProfilesGrid.ItemsSource = refreshed;
+            DialogService.Toast($"'{profile.Name}' artık {(nextAuto ? "Otomatik" : "Elle")} bağlanacak.", ToastKind.Success);
+        }
+        catch (Exception ex)
+        {
+            DialogService.ShowError("Wi-Fi Profil Hatası", ex.Message);
+        }
+        await Task.CompletedTask;
     }
 }

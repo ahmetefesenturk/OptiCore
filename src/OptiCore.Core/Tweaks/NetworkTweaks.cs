@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Management;
+using System.Text.RegularExpressions;
 using Microsoft.Win32;
 using OptiCore.Core.Infrastructure;
 using OptiCore.Core.Models;
@@ -47,7 +48,10 @@ internal static class NetworkTweaks
             BuildInterruptModerationTweak(),
             BuildEthernetEeeOffTweak(),
             BuildEthernetFlowControlOffTweak(),
-            BuildQosGamingTweak()
+            BuildQosGamingTweak(),
+            BuildWifiPowerMaxTweak(),
+            BuildWifiDriverAntiSpikeTweak(),
+            BuildWifiBgScanOffTweak()
         };
     }
 
@@ -447,6 +451,174 @@ internal static class NetworkTweaks
                 BackupStore.PopCustomBackup("net-qos-gaming");
                 ProcessRunner.RunPowerShellSync(
                     "Get-NetQosPolicy -ErrorAction SilentlyContinue | Where-Object {$_.Name -like 'OptiCore_QoS_*'} | Remove-NetQosPolicy -Confirm:$false -ErrorAction SilentlyContinue");
+            });
+    }
+
+    private static CommandTweak BuildWifiPowerMaxTweak()
+    {
+        const string subWifi = "19cbb8fa-5279-450e-9fac-8a3d5fedd0c1";
+        const string settingPowerMode = "12bbebe6-58d6-4636-95bb-3217ef867c1a";
+
+        return new CommandTweak(
+            "net-wifi-power-max",
+            "Wi-Fi Güç Tasarrufunu Maksimum Performansa Al (Prizde)",
+            "Windows güç planında kablosuz bağdaştırıcının düşük trafikte güç tasarrufuna geçmesini önler (bağlantıyı koparmaz).",
+            TweakCategory.Network,
+            TweakRisk.Guvenli,
+            false,
+            applicable: p => p.ActiveAdapter?.IsWifi == true,
+            getState: () =>
+            {
+                var res = ProcessRunner.RunSync("powercfg", $"/query scheme_current {subWifi} {settingPowerMode}", 6000);
+                if (res.ExitCode != 0) return TweakState.Unknown;
+                var matches = Regex.Matches(res.StdOut, @"0x([0-9a-fA-F]{8})");
+                if (matches.Count >= 2)
+                {
+                    var acVal = Convert.ToInt32(matches[^2].Groups[1].Value, 16);
+                    return acVal == 0 ? TweakState.Applied : TweakState.NotApplied;
+                }
+                return TweakState.Unknown;
+            },
+            apply: () =>
+            {
+                var res = ProcessRunner.RunSync("powercfg", $"/query scheme_current {subWifi} {settingPowerMode}", 6000);
+                string orig = "1";
+                var matches = Regex.Matches(res.StdOut, @"0x([0-9a-fA-F]{8})");
+                if (matches.Count >= 2)
+                    orig = Convert.ToInt32(matches[^2].Groups[1].Value, 16).ToString(CultureInfo.InvariantCulture);
+
+                BackupStore.EnsureCustomBackup("net-wifi-power-max", orig, "net-wifi-power-max", "Wi-Fi Güç Tasarrufu Modu");
+                ProcessRunner.RunSync("powercfg", $"-setacvalueindex scheme_current {subWifi} {settingPowerMode} 0", 8000);
+                ProcessRunner.RunSync("powercfg", "-setactive scheme_current", 8000);
+            },
+            revert: () =>
+            {
+                var orig = BackupStore.PopCustomBackup("net-wifi-power-max") ?? "1";
+                ProcessRunner.RunSync("powercfg", $"-setacvalueindex scheme_current {subWifi} {settingPowerMode} {orig}", 8000);
+                ProcessRunner.RunSync("powercfg", "-setactive scheme_current", 8000);
+            });
+    }
+
+    private static CommandTweak BuildWifiDriverAntiSpikeTweak()
+    {
+        (string Keyword, string TargetValue)[] driverTargets =
+        {
+            ("RoamIndicateTh", "1"),
+            ("RoamAggressiveness", "1"),
+            ("RoamingAggressiveness", "1"),
+            ("RoamSensitivityLevel", "1"),
+            ("LowPowerEnable", "0"),
+            ("PowerSaveMode", "0"),
+            ("UAPSDSupport", "0")
+        };
+
+        return new CommandTweak(
+            "net-wifi-roam-power",
+            "Wi-Fi Sürücü Roaming & Güç Tasarrufunu Optimize Et",
+            "Wi-Fi kartının daha iyi AP aramak için yaptığı ping sıçratan taramaları en aza indirir ve sürücü uyku modunu kapatır.",
+            TweakCategory.Network,
+            TweakRisk.Orta,
+            false,
+            applicable: p => p.ActiveAdapter?.IsWifi == true,
+            warningNote: "Uygulanırken Wi-Fi bağlantısı 2–4 sn yenilenebilir; tek tıkla orijinal sürücü değerlerine geri alınır.",
+            getState: () =>
+            {
+                var nicKey = FindActiveNicClassSubKey();
+                if (nicKey == null) return TweakState.Unknown;
+
+                bool foundAny = false;
+                foreach (var (kw, target) in driverTargets)
+                {
+                    var cur = RegistryHelper.ReadValue(RegistryHive.LocalMachine, nicKey, kw)?.ToString()?.Trim();
+                    if (string.IsNullOrEmpty(cur)) continue;
+                    foundAny = true;
+                    if (!string.Equals(cur, target, StringComparison.OrdinalIgnoreCase))
+                        return TweakState.NotApplied;
+                }
+                return foundAny ? TweakState.Applied : TweakState.Unknown;
+            },
+            apply: () =>
+            {
+                var nicKey = FindActiveNicClassSubKey()
+                    ?? throw new InvalidOperationException("Etkin Wi-Fi bağdaştırıcısı kayıt defterinde bulunamadı.");
+                var adapterName = Services.SystemProfiler.ReadActiveAdapter()?.Name;
+                var escapedAdapter = adapterName?.Replace("'", "''") ?? "";
+
+                foreach (var (kw, target) in driverTargets)
+                {
+                    var cur = RegistryHelper.ReadValue(RegistryHive.LocalMachine, nicKey, kw)?.ToString();
+                    if (cur == null) continue;
+
+                    BackupStore.EnsureRegistryBackup(RegistryHive.LocalMachine, nicKey, kw, "net-wifi-roam-power", $"Wi-Fi {kw}");
+                    RegistryHelper.WriteValue(RegistryHive.LocalMachine, nicKey, kw, RegistryValueKind.String, target);
+                    if (!string.IsNullOrEmpty(escapedAdapter))
+                    {
+                        ProcessRunner.RunPowerShellSync(
+                            $"Set-NetAdapterAdvancedProperty -Name '{escapedAdapter}' -RegistryKeyword '{kw}' -RegistryValue '{target}' -ErrorAction SilentlyContinue");
+                    }
+                }
+            },
+            revert: () =>
+            {
+                var nicKey = FindActiveNicClassSubKey();
+                if (nicKey == null) return;
+
+                var adapterName = Services.SystemProfiler.ReadActiveAdapter()?.Name;
+                var escapedAdapter = adapterName?.Replace("'", "''") ?? "";
+
+                foreach (var (kw, _) in driverTargets)
+                {
+                    BackupStore.RestoreRegistryBackup(RegistryHive.LocalMachine, nicKey, kw);
+                    var restored = RegistryHelper.ReadValue(RegistryHive.LocalMachine, nicKey, kw)?.ToString()?.Trim();
+                    if (!string.IsNullOrEmpty(restored) && !string.IsNullOrEmpty(escapedAdapter))
+                    {
+                        ProcessRunner.RunPowerShellSync(
+                            $"Set-NetAdapterAdvancedProperty -Name '{escapedAdapter}' -RegistryKeyword '{kw}' -RegistryValue '{restored}' -ErrorAction SilentlyContinue");
+                    }
+                }
+            });
+    }
+
+    private static CommandTweak BuildWifiBgScanOffTweak()
+    {
+        return new CommandTweak(
+            "net-wifi-bgscan-off",
+            "Wi-Fi Arka Plan Ağ Taramasını Duraklat (Spike Önleyici)",
+            "Windows'un 60 sn'de bir yaptığı ve oyunlarda 100+ ms ping sıçramasına yol açan arka plan Wi-Fi taramasını duraklatır.",
+            TweakCategory.Network,
+            TweakRisk.Orta,
+            false,
+            applicable: p => p.ActiveAdapter?.IsWifi == true,
+            warningNote: "Açıkken Windows yeni Wi-Fi ağlarını taramaz (mevcut bağlantınız sürer); yeni ağa bağlanmak için tek tıkla kapatıp geri açabilirsiniz.",
+            getState: () =>
+            {
+                var adapterName = Services.SystemProfiler.ReadActiveAdapter()?.Name;
+                if (string.IsNullOrWhiteSpace(adapterName)) return TweakState.Unknown;
+                var res = ProcessRunner.RunSync("netsh", "wlan show autoconfig", 5000);
+                if (res.ExitCode != 0) return TweakState.Unknown;
+                return Services.WifiOptimizerService.IsAutoConfigEnabled(res.StdOut)
+                    ? TweakState.NotApplied
+                    : TweakState.Applied;
+            },
+            apply: () =>
+            {
+                var adapterName = Services.SystemProfiler.ReadActiveAdapter()?.Name
+                    ?? throw new InvalidOperationException("Etkin Wi-Fi bağdaştırıcısı bulunamadı.");
+                BackupStore.EnsureCustomBackup("net-wifi-bgscan-off", adapterName, "net-wifi-bgscan-off", "Wi-Fi AutoConfig");
+                var escaped = adapterName.Replace("\"", "");
+                var res = ProcessRunner.RunSync("netsh", $"wlan set autoconfig enabled=no interface=\"{escaped}\"", 6000);
+                if (res.ExitCode != 0)
+                    throw new InvalidOperationException($"Wi-Fi taraması duraklatılamadı: {res.StdOut.Trim()} {res.StdErr.Trim()}");
+            },
+            revert: () =>
+            {
+                var storedName = BackupStore.PopCustomBackup("net-wifi-bgscan-off");
+                var adapterName = !string.IsNullOrWhiteSpace(storedName)
+                    ? storedName
+                    : Services.SystemProfiler.ReadActiveAdapter()?.Name;
+                if (string.IsNullOrWhiteSpace(adapterName)) return;
+                var escaped = adapterName.Replace("\"", "");
+                ProcessRunner.RunSync("netsh", $"wlan set autoconfig enabled=yes interface=\"{escaped}\"", 6000);
             });
     }
 }

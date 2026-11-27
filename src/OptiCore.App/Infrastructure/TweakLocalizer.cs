@@ -53,6 +53,9 @@ public static class TweakLocalizer
         ["net-eee-off"] = ("Disable Energy-Efficient Ethernet (EEE)", "Prevents wired adapters from entering low-power states that cause ping spikes."),
         ["net-flow-control-off"] = ("Disable Ethernet Flow Control", "Disables pause-frame packet buffering on wired Ethernet adapters."),
         ["net-qos-gaming"] = ("QoS Packet Priority for My Games (DSCP 46)", "Tags network traffic from your My Games list with high DSCP 46 priority."),
+        ["net-wifi-power-max"] = ("Set Wi-Fi Power Mode to Maximum Performance (Plugged In)", "Prevents Windows power saving on the wireless adapter under low traffic (no disconnect)."),
+        ["net-wifi-roam-power"] = ("Optimize Wi-Fi Driver Roaming & Power Saving", "Minimizes roaming scans that spike ping and disables wireless driver power-saving sleep."),
+        ["net-wifi-bgscan-off"] = ("Pause Wi-Fi Background Network Scan (Anti-Spike)", "Pauses periodic Windows Wi-Fi scans while keeping your current connection active (toggle off to scan new networks)."),
 
         ["gpu-tdr-delay"] = ("Increase GPU TDR Timeout (Developer)", "Prevents driver resets (TdrDelay=10s) during heavy shader compilation or Unreal/Unity workloads."),
         ["gpu-mpo-off"] = ("Disable MPO (Multi-Plane Overlay)", "Fixes flicker/stutter during game and browser switches on affected GPUs."),

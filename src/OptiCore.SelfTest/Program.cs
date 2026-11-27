@@ -46,8 +46,8 @@ internal static class Program
             // 2. GetState() for every tweak
             total++;
             Console.WriteLine($"\n[2] --- Tweak Durumları ({TweakCatalog.All.Count} ayar) ---");
-            if (TweakCatalog.All.Count < 50)
-                throw new InvalidOperationException($"Beklenen en az 50 ayar yerine {TweakCatalog.All.Count} bulundu.");
+            if (TweakCatalog.All.Count < 53)
+                throw new InvalidOperationException($"Beklenen en az 53 ayar yerine {TweakCatalog.All.Count} bulundu.");
             foreach (var tweak in TweakCatalog.All)
             {
                 var applicable = tweak.Applicable(profile);
@@ -250,6 +250,16 @@ internal static class Program
             Console.WriteLine("\n[21] --- Uygulama & Hayalet Kayıt Tarama ---");
             var installedApps = AppUninstallerService.ScanInstalledAndGhostApps();
             Console.WriteLine($"  Toplam kayıt: {installedApps.Count} (Kurulu: {installedApps.Count(a => a.Kind == AppEntryKind.Installed)}, Hayalet: {installedApps.Count(a => a.Kind == AppEntryKind.GhostRegistry)}, Korumalı: {installedApps.Count(a => a.IsProtected)})");
+            passed++;
+
+            // 22. WifiOptimizerService (Salt okunur Wi-Fi teşhis & profil sayısı)
+            total++;
+            Console.WriteLine("\n[22] --- Wi-Fi Analizörü & Kayıtlı Profiller ---");
+            var wifiInfo = WifiOptimizerService.GetActiveWifiInfo();
+            var wifiProfiles = WifiOptimizerService.GetSavedProfiles();
+            Console.WriteLine(wifiInfo.Connected
+                ? $"  Bağlı: {wifiInfo.Ssid} [{wifiInfo.WifiGeneration}, {wifiInfo.Band}, Kanal {wifiInfo.Channel}{(wifiInfo.IsDfsChannel ? " DFS" : "")}, %{wifiInfo.SignalPercent}, {wifiInfo.RssiDbm} dBm, AutoConfig={wifiInfo.AutoConfigEnabled}], Kayıtlı Profil: {wifiProfiles.Count}"
+                : $"  Wi-Fi bağlı değil (Kayıtlı Profil: {wifiProfiles.Count})");
             passed++;
 
             Console.WriteLine($"\nSelfTest başarıyla tamamlandı: {passed}/{total} kontrol geçti.");

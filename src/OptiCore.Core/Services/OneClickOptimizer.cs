@@ -44,6 +44,7 @@ public static class OneClickOptimizer
         var targets = TweakCatalog.All
             .Where(t => t.Applicable(profile)
                 && (t.Risk == TweakRisk.Guvenli || t.Risk == TweakRisk.Orta)
+                && t.Id is not "net-wifi-roam-power" and not "net-wifi-bgscan-off"
                 && (hasGames || !t.Id.Equals("net-qos-gaming", StringComparison.OrdinalIgnoreCase)))
             .ToList();
 
@@ -103,6 +104,7 @@ public static class OneClickOptimizer
             var targets = TweakCatalog.All
                 .Where(t => t.Applicable(profile)
                     && (t.Risk == TweakRisk.Guvenli || t.Risk == TweakRisk.Orta)
+                    && t.Id is not "net-wifi-roam-power" and not "net-wifi-bgscan-off"
                     && (hasGames || !t.Id.Equals("net-qos-gaming", StringComparison.OrdinalIgnoreCase)))
                 .ToList();
 

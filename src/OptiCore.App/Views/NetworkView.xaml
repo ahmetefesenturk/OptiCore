@@ -15,6 +15,61 @@
                 </StackPanel>
             </DockPanel>
 
+            <!-- Wi-Fi Analyzer & Optimization Card (visible when connected via Wi-Fi) -->
+            <Border x:Name="WifiCard" Style="{StaticResource CardBorder}" Visibility="Collapsed">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,8">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Wi-Fi Analizörü &amp; Kablosuz Optimizasyon" FontSize="14.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <controls:InfoBubble Tip="Ethernet yerine Wi-Fi kullananlar için DFS radar kanalı, sinyal/RSSI, komşu kanal yoğunluğu, 15 sn modem spike testi ve kayıtlı ağ otomatik geçiş yönetimi."/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
+                            <Button Content="Modem Spike Testi (15 sn)" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="RunRouterSpikeBtn_Click"/>
+                            <Button Content="Kanal Yoğunluğu Tara" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="ScanWifiChannelsBtn_Click"/>
+                            <Button Content="Wi-Fi Profilleri" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="RefreshWifiProfilesBtn_Click"/>
+                            <Button Content="Yenile" Style="{StaticResource PrimaryButton}" Click="RefreshWifiInfoBtn_Click"/>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <TextBlock x:Name="WifiSummaryText" Text="Wi-Fi durumu okunuyor..." FontWeight="SemiBold" FontSize="12.5" Margin="0,0,0,4"/>
+                    <TextBlock x:Name="WifiWarningsText" Text="" Foreground="{DynamicResource WarningBrush}" FontSize="12" Margin="0,0,0,4" Visibility="Collapsed"/>
+                    <TextBlock x:Name="WifiAdviceText" Text="" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="0,0,0,6"/>
+                    <TextBlock x:Name="RouterSpikeResultText" Text="" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="12" Margin="0,0,0,6" Visibility="Collapsed"/>
+
+                    <StackPanel x:Name="WifiChannelsPanel" Visibility="Collapsed" Margin="0,4,0,6">
+                        <TextBlock x:Name="WifiChannelsNoteText" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,6"/>
+                        <DataGrid x:Name="WifiChannelsGrid" MaxHeight="160">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Bant" Binding="{Binding Band}" Width="85"/>
+                                <DataGridTextColumn Header="Kanal" Binding="{Binding Channel}" Width="65"/>
+                                <DataGridTextColumn Header="Tip" Binding="{Binding DfsLabel}" Width="75"/>
+                                <DataGridTextColumn Header="Ağ Sayısı" Binding="{Binding NetworkCount}" Width="80"/>
+                                <DataGridTextColumn Header="Durum" Binding="{Binding CurrentLabel}" Width="70"/>
+                                <DataGridTextColumn Header="Örnek Ağlar" Binding="{Binding SampleSsids}" Width="*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+
+                    <StackPanel x:Name="WifiProfilesPanel" Visibility="Collapsed" Margin="0,4,0,0">
+                        <TextBlock Text="Kayıtlı Wi-Fi Profilleri (Oyun ortasında zayıf 2.4 GHz ağlara zıplamayı önleyin)" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6"/>
+                        <DataGrid x:Name="WifiProfilesGrid" MaxHeight="160">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Profil (SSID)" Binding="{Binding Name}" Width="*"/>
+                                <DataGridTextColumn Header="Bağlantı Modu" Binding="{Binding AutoConnectText}" Width="120"/>
+                                <DataGridTemplateColumn Header="İşlem" Width="125">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Button Content="{Binding ActionButtonText}" Style="{StaticResource SecondaryButton}" Padding="8,2"
+                                                    Tag="{Binding}" Click="ToggleWifiProfileAutoConnectBtn_Click"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
             <!-- Ping Test -->
             <Border Style="{StaticResource CardBorder}">
                 <StackPanel>

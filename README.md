@@ -1,4 +1,4 @@
-# OptiCore v2.3 — Windows 11 Oyun, Geliştirici ve Ağ Optimizasyon Uygulaması
+# OptiCore v2.4 — Windows 11 Oyun, Geliştirici ve Ağ Optimizasyon Uygulaması
 
 OptiCore; Windows 11 sisteminizi oyun ve oyun geliştirme (Unity, Unreal Engine, Visual Studio) için sade, güvenli ve **sıfır arka plan yükü** ilkesiyle hızlandırmak, ping/jitter değerlerini iyileştirmek, disk/RAM temizliği yapmak ve bozuk sistem dosyalarını onarmak için tasarlanmış tam yedekli bir masaüstü uygulamasıdır.
 
@@ -23,6 +23,7 @@ OptiCore; Windows 11 sisteminizi oyun ve oyun geliştirme (Unity, Unreal Engine,
    - Çoklu hedef Ping & Jitter ölçümü (20 paket), özel oyun sunucusu ekleme ve **Oyun Bölgeleri** (Frankfurt, Viyana, Londra, İrlanda, Paris, Stockholm) ping testi.
    - DNS hız karşılaştırması (Cloudflare, Google, Quad9, AdGuard ve mevcut DNS) ve **En Hızlısını Uygula**.
    - **Bufferbloat, MTU Uygula & IPv4/IPv6 Kontrol**: Test edilen en iyi MTU'yu yedekli şekilde tek tıkla uygular/geri alır, şifreli DNS (DoH) şablonlarını yapılandırır, IPv4/IPv6 sağlığını ölçer ve **Hop / Traceroute Teşhisi** ile modem/ISS/sunucu gecikmesini gösterir.
+   - **Wi-Fi Analizörü & Kablosuz Optimizasyon**: Ethernet kullanmayanlar için DFS kanal / RSSI / bant uyarısı, komşu kanal yoğunluğu tarayıcısı, 15 sn modem spike testi, kayıtlı Wi-Fi profillerinde otomatik bağlan kontrolü, Wi-Fi güç tasarrufu kaldırma, geri alınabilir sürücü Roaming/güç ayarı ve arka plan tarama duraklatma desteği.
    - Ethernet EEE/Green Ethernet, Flow Control, Interrupt Moderation ve oyunlarınız için **QoS DSCP 46** paket önceliği ayarları.
 
 4. **GPU & Oyunlar**

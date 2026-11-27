@@ -30,6 +30,7 @@ public static class StatusService
         var hasGames = settings.MyGameExes.Count > 0;
         var applicableNet = TweakCatalog.ForCategory(TweakCategory.Network, profile)
             .Where(t => t.Risk != TweakRisk.Gelismis
+                && t.Id is not "net-wifi-roam-power" and not "net-wifi-bgscan-off"
                 && (hasGames || !t.Id.Equals("net-qos-gaming", StringComparison.OrdinalIgnoreCase)))
             .ToList();
         var privTweaks = TweakCatalog.ForCategory(TweakCategory.Privacy, profile).ToList();
@@ -193,6 +194,25 @@ public static class StatusService
                 rebarDetail,
                 rebarOk,
                 false));
+        }
+
+        // 13.5 Wi-Fi sağlığı (kablosuz bağlıysa salt okunur)
+        if (profile.ActiveAdapter?.IsWifi == true)
+        {
+            var wifi = WifiOptimizerService.GetActiveWifiInfo();
+            if (wifi.Connected)
+            {
+                bool wifiOk = wifi.Warnings.Count == 0;
+                var detail = wifiOk
+                    ? $"{wifi.Ssid} ({wifi.Band}, Kanal {wifi.Channel}, %{wifi.SignalPercent})"
+                    : string.Join(" ", wifi.Warnings);
+                items.Add(new StatusChecklistItem(
+                    "wifi-health",
+                    $"Wi-Fi Bağlantısı: {wifi.Band} • Kanal {wifi.Channel}{(wifi.IsDfsChannel ? " (DFS)" : "")}",
+                    detail,
+                    wifiOk,
+                    false));
+            }
         }
 
         // 14. Yeniden başlatma

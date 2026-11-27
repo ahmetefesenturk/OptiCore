@@ -31,7 +31,7 @@
                         </StackPanel>
                     </DockPanel>
 
-                    <TextBlock x:Name="UpdateStatusText" Text="OptiCore v2.3.0 • İsteğe bağlı sürüm kontrolü (arka planda otomatik istek gönderilmez)" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12"/>
+                    <TextBlock x:Name="UpdateStatusText" Text="OptiCore v2.4.0 • İsteğe bağlı sürüm kontrolü (arka planda otomatik istek gönderilmez)" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12"/>
                 </StackPanel>
             </Border>
 

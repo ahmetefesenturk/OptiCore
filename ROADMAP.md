@@ -60,6 +60,12 @@
 
 ---
 
+## Faz 6 (v2.4 — Wi-Fi & Kablosuz Oyuncu Optimizasyon Paketi)
+- [x] **Wi-Fi Analizörü & Teşhis (`WifiOptimizerService`):** Canlı bant/kanal/DFS/RSSI analizi, komşu kanal yoğunluğu & en sakin kanal önerisi, 15 sn modem spike dedektörü ve kayıtlı Wi-Fi profil otomatik bağlan yönetimi.
+- [x] **Tam Geri Alınabilir Wi-Fi Ayarları:** Windows güç planında Wi-Fi maksimum performans (`net-wifi-power-max`, Güvenli), sürücü Roaming & güç tasarrufu (`net-wifi-roam-power`, Orta, tam kayıt defteri + sürücü yedeği) ve arka plan ağ taraması duraklatma (`net-wifi-bgscan-off`, Orta, tam geri alınabilir).
+
+---
+
 ## Proje & Repo Bilgisi
 - **Çalışma Klasörü:** `C:\Dev\OptiCore`
 - **GitHub Remote:** `https://github.com/ahmetefesenturk/OptiCore.git` (`main`)

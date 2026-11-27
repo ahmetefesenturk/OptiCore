@@ -18,7 +18,7 @@ public sealed record UpdateCheckResult(
 
 public static class UpdateCheckerService
 {
-    public const string CurrentVersion = "2.3.0";
+    public const string CurrentVersion = "2.4.0";
     public const string ReleasesApiUrl = "https://api.github.com/repos/ahmetefesenturk/OptiCore/releases/latest";
     public const string ReleasesPageUrl = "https://github.com/ahmetefesenturk/OptiCore/releases";
 

@@ -371,6 +371,7 @@ public partial class OverviewView : UserControl
                     var hasGames = SettingsStore.Load().MyGameExes.Count > 0;
                     foreach (var t in TweakCatalog.ForCategory(TweakCategory.Network, _host.Profile)
                         .Where(t => t.Risk != TweakRisk.Gelismis
+                            && t.Id is not "net-wifi-roam-power" and not "net-wifi-bgscan-off"
                             && (hasGames || !t.Id.Equals("net-qos-gaming", StringComparison.OrdinalIgnoreCase))))
                     {
                         try
